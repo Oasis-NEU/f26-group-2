@@ -1,0 +1,150 @@
+/* "Report" button and its form (in a dialog). */
+
+.report-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  margin: 0;
+  padding: 6px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-btn);
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+
+  svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  &:hover {
+    border-color: var(--control-border);
+    background: var(--surface);
+    color: var(--text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+  }
+}
+
+.report-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.report-form__group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.report-form__label {
+  padding: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.report-form__optional {
+  margin-left: 4px;
+  color: var(--text-subtle);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.report-form__hint {
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.report-form__error {
+  color: var(--danger-text);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.report-form .report-form__textarea {
+  height: auto;
+  min-height: 88px;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.45;
+  color: inherit;
+  resize: vertical;
+
+  &:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 1px;
+  }
+}
+
+.report-form__submit {
+  align-self: stretch;
+
+  @media (min-width: 640px) {
+    align-self: flex-end;
+    min-width: 160px;
+  }
+}
+
+.report-reason {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-btn);
+  background: var(--surface);
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--border-strong);
+  }
+
+  input {
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    margin: 2px 0 0;
+    accent-color: var(--accent);
+  }
+
+  input:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+  }
+
+  &:has(input:checked) {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+}
+
+.report-reason__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.report-reason__label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.report-reason__hint {
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.4;
+}

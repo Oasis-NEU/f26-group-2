@@ -104,6 +104,11 @@ function Terms() {
                 signed in only see basic listing info.
               </li>
               <li>
+                If someone reports you, a listing, or a conversation, Husky Exchange admins can look at
+                the listing, your profile, and your messages with the person who reported it, only to
+                check the report.
+              </li>
+              <li>
                 You can delete your account at any time from your profile. That deletes your profile,
                 listings, photos, and messages. Reviews you wrote stay, without your name.
               </li>

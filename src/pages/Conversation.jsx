@@ -5,6 +5,7 @@ import { Send } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import Nav from '../components/Nav'
 import TradeOfferCard from '../components/TradeOfferCard'
+import ReportButton from '../components/ReportButton'
 import { PersonRating, TradeRatingPrompt } from '../components/TradeRating'
 import {
   MAX_MESSAGE_LENGTH,
@@ -304,7 +305,12 @@ function Chat({ conversationId, listingId }) {
           </h1>
           {/* New conversations don't have the other person's id yet. */}
           {conversation.other_id && (
-            <PersonRating userId={conversation.other_id} as={conversation.role === 'buyer' ? 'seller' : 'buyer'} />
+            <div className="chat__person-row">
+              <PersonRating userId={conversation.other_id} as={conversation.role === 'buyer' ? 'seller' : 'buyer'} />
+              {!isNew && (
+                <ReportButton targetType="user" targetId={conversation.other_id} label={`Report ${otherName}`} />
+              )}
+            </div>
           )}
           <ListingCard listing={conversation.listing} />
           {!isNew && <TradeRatingPrompt conversation={conversation} />}

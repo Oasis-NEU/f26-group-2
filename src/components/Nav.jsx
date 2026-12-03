@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import { MessageCircle } from 'lucide-react'
 
 import { useAuth } from '../auth/AuthContext'
+import { useMyAccount } from '../hooks/useMyAccount'
 import { useUnreadMessages } from '../hooks/useUnreadMessages'
 import { getUserInitials } from '../utils/initials'
 import LogoMark from './LogoMark'
@@ -24,6 +25,8 @@ function Nav({ variant = 'public' }) {
   const avatarUrl = user?.user_metadata?.avatar_url
   // Only the signed-in nav has a Messages link to put the dot on.
   const hasUnread = useUnreadMessages(variant === 'app' ? user?.id : null)
+  const account = useMyAccount()
+  const isAdmin = variant === 'app' && account?.role === 'admin'
 
   if (variant === 'app') {
     return (
@@ -33,6 +36,11 @@ function Nav({ variant = 'public' }) {
           <div className="nav__search">
             <SearchBar size="compact" />
           </div>
+          {isAdmin && (
+            <Link className="nav__link nav__link--hide-mobile" to="/admin">
+              Admin
+            </Link>
+          )}
           <Link className="nav__link nav__link--hide-mobile" to="/dashboard">
             Dashboard
           </Link>

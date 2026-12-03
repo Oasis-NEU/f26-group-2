@@ -469,3 +469,7 @@
   padding: 0;
   list-style: none;
 }
+
+.detail__report-button {
+  align-self: flex-start;
+}

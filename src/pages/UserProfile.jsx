@@ -6,6 +6,7 @@ import { useAuth } from '../auth/AuthContext'
 import EmptyState from '../components/EmptyState'
 import ListingCard from '../components/ListingCard'
 import Nav from '../components/Nav'
+import ReportButton from '../components/ReportButton'
 import ReviewsSummary from '../components/ReviewsSummary'
 import { fetchSellerListings } from '../data/listings'
 import { fetchPublicProfile } from '../data/profile'
@@ -100,6 +101,15 @@ function ProfileView({ id }) {
 
           {profile.status !== 'active' && (
             <p className="user-page__warning">This account is suspended, so it can’t buy, sell, or message.</p>
+          )}
+
+          {!isMe && (
+            <ReportButton
+              targetType="user"
+              targetId={profile.id}
+              label={`Report ${profile.display_name}`}
+              className="user-card__report"
+            />
           )}
 
           {isMe && (

@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router'
 import { useAuth } from '../auth/AuthContext'
 import Nav from '../components/Nav'
 import ReviewsSummary from '../components/ReviewsSummary'
+import { useMyAccount } from '../hooks/useMyAccount'
 import {
   changePassword,
   deleteMyAccount,
@@ -461,6 +462,7 @@ function DeleteAccount({ userId, avatarUrl }) {
 function Profile() {
   const navigate = useNavigate()
   const { user } = useAuth()
+  const account = useMyAccount()
   const [profile, setProfile] = useState(null)
   const [loadError, setLoadError] = useState(false)
 
@@ -486,6 +488,17 @@ function Profile() {
               <Link className="profile__public-link" to={`/users/${user.id}`}>
                 View your public profile
               </Link>
+              {account?.role === 'admin' && (
+                <Link className="profile__public-link profile__admin-link" to="/admin">
+                  Open the admin page
+                </Link>
+              )}
+              {account?.status === 'suspended' && (
+                <p className="field__error" role="status">
+                  Your account is suspended, so you can’t post, message, or make offers. Contact the
+                  Husky Exchange team if you think this is a mistake.
+                </p>
+              )}
             </div>
             <button className="btn btn--secondary" type="button" onClick={() => navigate('/logout')}>
               Log out

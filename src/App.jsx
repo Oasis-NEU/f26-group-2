@@ -19,6 +19,7 @@ import Sell from './pages/Sell'
 import Signup from './pages/Signup'
 import Terms from './pages/Terms'
 import UserProfile from './pages/UserProfile'
+import Admin from './pages/Admin'
 
 // Log-in and account pages stay focused on the form, so they skip the footer.
 const NO_FOOTER_PATHS = ['/login', '/logout', '/signup', '/forgot-password', '/reset-password']
@@ -93,6 +94,15 @@ function App() {
           element={
             <RequireAuth>
               <Profile />
+            </RequireAuth>
+          }
+        />
+        {/* Admins only (the page checks the role; the database enforces it). */}
+        <Route
+          path="/admin"
+          element={
+            <RequireAuth>
+              <Admin />
             </RequireAuth>
           }
         />

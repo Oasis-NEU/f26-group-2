@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router'
 
 import { useAuth } from '../auth/AuthContext'
 import Nav from '../components/Nav'
+import ReportButton from '../components/ReportButton'
 import ReviewsSummary from '../components/ReviewsSummary'
 import ShareButton from '../components/ShareButton'
 import TagChip from '../components/TagChip'
@@ -323,11 +324,7 @@ function ListingView({ listing, isOwner }) {
         <SellerCard seller={listing.seller} sellerId={listing.seller_id} />
 
         {/* Kept small and away from the buying actions on purpose. */}
-        {!isOwner && (
-          <button className="detail__report" type="button" disabled>
-            Report this listing
-          </button>
-        )}
+        {!isOwner && <ReportButton targetType="listing" targetId={listing.id} className="detail__report-button" />}
       </div>
     </div>
   )

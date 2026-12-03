@@ -1,0 +1,244 @@
+/* Evidence panel on admin report cards (ReportContext.jsx). */
+
+.rc-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rc-muted {
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.rc-error {
+  color: var(--danger-text);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.rc-title {
+  font-size: 16px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.rc-text {
+  font-size: 14px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.rc-subhead {
+  margin: 8px 0 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.rc-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.rc-links a,
+.rc-title a,
+.rc-thread__head a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.rc-links a:focus-visible,
+.rc-title a:focus-visible,
+.rc-thread__head a:focus-visible,
+.rc-photos a:focus-visible,
+.rc-listing:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Photos */
+
+.rc-photos {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0 0 4px;
+  overflow-x: auto;
+  list-style: none;
+
+  a {
+    display: block;
+  }
+
+  img {
+    display: block;
+    width: 120px;
+    height: 90px;
+    border-radius: var(--radius-btn);
+    object-fit: cover;
+    background: var(--surface-2);
+  }
+}
+
+/* People and listings */
+
+.rc-person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.rc-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--avatar-bg);
+  color: #fff;
+  font-weight: 600;
+  overflow: hidden;
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.rc-avatar--small {
+  width: 28px;
+  height: 28px;
+  font-size: 11px;
+}
+
+.rc-avatar--large {
+  width: 48px;
+  height: 48px;
+  font-size: 16px;
+}
+
+.rc-listings {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rc-listing {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+
+  &:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+.rc-listing__thumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: 11px;
+  overflow: hidden;
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+/* Conversations */
+
+.rc-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-btn);
+  background: var(--bg);
+}
+
+.rc-thread__head {
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.rc-messages {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 360px;
+  margin: 0;
+  padding: 0 4px 0 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.rc-message {
+  padding: 8px 10px;
+  border-left: 3px solid var(--border-strong);
+  border-radius: 4px;
+  background: var(--surface);
+}
+
+/* The reported person's messages stand out a little. */
+.rc-message--reported-person {
+  border-left-color: var(--danger-text);
+}
+
+.rc-message--highlight {
+  outline: 2px solid var(--danger-text);
+  outline-offset: -2px;
+}
+
+.rc-message__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.rc-message__who {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.rc-message__body {
+  margin-top: 2px;
+  font-size: 14px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.rc-flag {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(255, 107, 107, 0.16);
+  color: var(--danger-text);
+  font-size: 11px;
+  font-weight: 700;
+}
