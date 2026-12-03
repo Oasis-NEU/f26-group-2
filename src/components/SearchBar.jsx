@@ -1,17 +1,24 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 
 import searchIcon from '../assets/search-icon.svg'
 import './SearchBar.css'
 
-function SearchBar({ size = 'large', defaultValue = '' }) {
+function SearchForm({ size, initialQuery }) {
   const navigate = useNavigate()
-  const [query, setQuery] = useState(defaultValue)
+  const location = useLocation()
+  const [query, setQuery] = useState(initialQuery)
 
   function handleSubmit(event) {
     event.preventDefault()
     const q = query.trim()
-    navigate(q ? `/browse?q=${encodeURIComponent(q)}` : '/browse')
+    // On Browse, keep the other filters (category, tag, seller) and just
+    // change the search. Anywhere else, start a fresh search.
+    const params = new URLSearchParams(location.pathname === '/browse' ? location.search : '')
+    if (q) params.set('q', q)
+    else params.delete('q')
+    const search = params.toString()
+    navigate(search ? `/browse?${search}` : '/browse')
   }
 
   return (
@@ -24,7 +31,7 @@ function SearchBar({ size = 'large', defaultValue = '' }) {
         id={`search-${size}`}
         className="search-bar__input"
         type="search"
-        placeholder="Search for textbooks, furniture, tickets…"
+        placeholder="Search items, tags, or sellers…"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
       />
@@ -33,6 +40,15 @@ function SearchBar({ size = 'large', defaultValue = '' }) {
       </button>
     </form>
   )
+}
+
+// On Browse the box shows the current search; keying by it refreshes the
+// box when the search changes (e.g. a filter chip removed it).
+function SearchBar({ size = 'large', defaultValue = '' }) {
+  const location = useLocation()
+  const urlQuery = location.pathname === '/browse' ? (new URLSearchParams(location.search).get('q') ?? '') : null
+  const initialQuery = urlQuery ?? defaultValue
+  return <SearchForm key={initialQuery} size={size} initialQuery={initialQuery} />
 }
 
 export default SearchBar

@@ -5,12 +5,16 @@ const LISTING_BUCKET = 'listing-images'
 
 // The seller dashboard's data: the signed-in user's own listings.
 
-// Everything the user is selling or has sold, newest first.
+// Everything the user is selling or has sold, newest first. Sold ones carry
+// the buyer's name and whether the user has rated them yet.
 export async function fetchMyListings(userId) {
   const { data, error } = await supabase
     .from('listings')
     .select(
-      'id, title, price_cents, is_free, status, campus_area, created_at, sold_at, listing_images(url, position)',
+      `id, title, price_cents, is_free, status, campus_area, created_at, sold_at, buyer_id,
+       buyer:users!listings_buyer_id_fkey(display_name),
+       reviews(reviewer_id),
+       listing_images(url, position)`,
     )
     .eq('seller_id', userId)
     .order('created_at', { ascending: false })
@@ -18,7 +22,13 @@ export async function fetchMyListings(userId) {
 
   return data.map((row) => {
     const images = [...row.listing_images].sort((a, b) => a.position - b.position)
-    return { ...row, cover_url: images[0]?.url ?? null, image_urls: images.map((image) => image.url) }
+    return {
+      ...row,
+      buyer_name: row.buyer?.display_name ?? null,
+      rated_by_me: row.reviews.some((review) => review.reviewer_id === userId),
+      cover_url: images[0]?.url ?? null,
+      image_urls: images.map((image) => image.url),
+    }
   })
 }
 

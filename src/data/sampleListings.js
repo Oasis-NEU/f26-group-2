@@ -1,26 +1,23 @@
 // Placeholder data matching the Figma mockups. Swap for Supabase queries once
 // the listings UI is wired to the backend.
+// Browse category chips: the categories listings are saved with (see
+// CATEGORY_LABELS in listings.js), plus Free.
 export const CATEGORIES = [
   'Textbooks',
   'Furniture',
   'Electronics',
-  'Tickets',
-  'Bikes',
+  'Appliances',
   'Clothing',
+  'Tickets',
+  'Dorm essentials',
+  'Other',
   'Free',
 ]
 
-export const CONDITIONS = ['New', 'Like new', 'Good', 'Fair']
+export const CONDITIONS = ['New', 'Like new', 'Good', 'Fair', 'Old']
 
 export const PAYMENT_METHODS = ['Venmo', 'Zelle', 'Cash', 'Cash App', 'PayPal', 'Apple Cash', 'Open to trade']
 
-export const PICKUP_SPOTS = [
-  'Curry Student Center',
-  'Snell Library',
-  'ISEC',
-  'Anywhere on campus',
-  'Online transfer',
-]
 
 export const sampleListings = [
   {

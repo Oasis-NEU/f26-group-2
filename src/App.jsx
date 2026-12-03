@@ -18,6 +18,7 @@ import ResetPassword from './pages/ResetPassword'
 import Sell from './pages/Sell'
 import Signup from './pages/Signup'
 import Terms from './pages/Terms'
+import UserProfile from './pages/UserProfile'
 
 // Log-in and account pages stay focused on the form, so they skip the footer.
 const NO_FOOTER_PATHS = ['/login', '/logout', '/signup', '/forgot-password', '/reset-password']
@@ -92,6 +93,15 @@ function App() {
           element={
             <RequireAuth>
               <Profile />
+            </RequireAuth>
+          }
+        />
+        {/* Someone's public profile: about, ratings, listings. */}
+        <Route
+          path="/users/:id"
+          element={
+            <RequireAuth>
+              <UserProfile />
             </RequireAuth>
           }
         />

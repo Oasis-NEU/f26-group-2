@@ -5,6 +5,7 @@ import { Send } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import Nav from '../components/Nav'
 import TradeOfferCard from '../components/TradeOfferCard'
+import { PersonRating, TradeRatingPrompt } from '../components/TradeRating'
 import {
   MAX_MESSAGE_LENGTH,
   fetchConversation,
@@ -143,6 +144,11 @@ function Chat({ conversationId, listingId }) {
         const incoming = fresh.filter((message) => message.sender_id !== user.id)
         if (incoming.length) {
           markConversationRead(conversationId, user.id)
+          // The listing may have changed with it (for example, just marked
+          // sold to you), so refresh the header and the rating prompt.
+          fetchConversation(conversationId, user.id)
+            .then((found) => !ignore && found && setPage((current) => ({ ...current, conversation: found })))
+            .catch((error) => console.error(error.cause ?? error))
           setAnnouncement(
             incoming.length === 1
               ? `New message from ${otherName}: ${incoming[0].body}`
@@ -287,10 +293,21 @@ function Chat({ conversationId, listingId }) {
       <>
         <header className="chat__header">
           <h1 className="chat__title">
-            {otherName}
+            {conversation.other_id ? (
+              <Link className="chat__person" to={`/users/${conversation.other_id}`}>
+                {otherName}
+              </Link>
+            ) : (
+              otherName
+            )}
             <span className="chat__role">{roleLabel}</span>
           </h1>
+          {/* New conversations don't have the other person's id yet. */}
+          {conversation.other_id && (
+            <PersonRating userId={conversation.other_id} as={conversation.role === 'buyer' ? 'seller' : 'buyer'} />
+          )}
           <ListingCard listing={conversation.listing} />
+          {!isNew && <TradeRatingPrompt conversation={conversation} />}
         </header>
 
         {messages.length ? (

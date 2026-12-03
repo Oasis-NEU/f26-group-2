@@ -66,19 +66,44 @@ function toCard(row) {
     created_at: row.created_at,
     posted_ago: timeAgo(row.created_at),
     image_url: cover?.url,
+    // For search and filters (see data/search.js). Seller fields are only
+    // loaded for members.
+    tags: (row.listing_tags ?? []).map((link) => link.tags?.name).filter(Boolean),
+    seller_id: row.seller_id ?? null,
+    seller_name: row.seller?.display_name ?? null,
+    seller_avatar_url: row.seller?.avatar_url ?? null,
   }
 }
 
-// Active listings, newest first. Works logged out too, but only for the
-// columns selected here: the database blocks logged-out users from reading
-// any other listing column. Add a column here and it must also be granted
-// to anon in a migration, or the feed breaks for visitors.
-export async function fetchListings() {
+const CARD_COLUMNS =
+  'id, title, price_cents, is_free, category, condition, payment_methods, open_to_trade, campus_area, created_at, listing_images(url, position)'
+
+// One seller's active listings, newest first, shaped like feed cards. For
+// their public profile page.
+export async function fetchSellerListings(sellerId) {
+  if (!UUID_PATTERN.test(sellerId)) return []
   const { data, error } = await supabase
     .from('listings')
-    .select(
-      'id, title, price_cents, is_free, category, condition, payment_methods, open_to_trade, campus_area, created_at, listing_images(url, position)',
-    )
+    .select(CARD_COLUMNS)
+    .eq('seller_id', sellerId)
+    .eq('status', 'active')
+    .order('created_at', { ascending: false })
+  if (error) throw error
+  return data.map(toCard)
+}
+
+// Active listings, newest first, with their tags. Works logged out too, but
+// only for the columns selected here: the database blocks logged-out users
+// from reading any other listing column. Add a column here and it must also
+// be granted to anon in a migration, or the feed breaks for visitors.
+// Members also get each seller's name, so Browse can search by seller.
+export async function fetchListings({ member = false } = {}) {
+  const extra = member
+    ? ', listing_tags(tags(name)), seller_id, seller:users!listings_seller_id_fkey(display_name, avatar_url)'
+    : ', listing_tags(tags(name))'
+  const { data, error } = await supabase
+    .from('listings')
+    .select(CARD_COLUMNS + extra)
     .eq('status', 'active')
     .order('created_at', { ascending: false })
 
@@ -107,6 +132,7 @@ function toDetail(row) {
     category: CATEGORY_LABELS[row.category],
     condition: CONDITION_LABELS[row.condition],
     course_code: row.course_code,
+    tags: (row.listing_tags ?? []).map((link) => link.tags?.name).filter(Boolean).sort(),
     pickup_spot: row.campus_area,
     posted_ago: timeAgo(row.created_at),
     // "Open to trade" is stored as its own flag, so it's shown separately.
@@ -131,8 +157,8 @@ function toDetail(row) {
   }
 }
 
-// One listing with its photos and seller, for /listings/:id. Tags aren't
-// loaded: they're for search, not shown on the page.
+// One listing with its photos, tags, and seller, for /listings/:id. Tags
+// show as chips that open Browse filtered to that tag.
 // Returns null when the listing doesn't exist or this user can't see it
 // (sold, deleted, or a bad link). Members only: logged-out visitors can't
 // read these columns.
@@ -145,6 +171,7 @@ export async function fetchListing(id) {
       `id, seller_id, status, title, description, price_cents, is_free, category, condition,
        payment_methods, open_to_trade, course_code, campus_area, created_at,
        listing_images(url, position, alt_text),
+       listing_tags(tags(name)),
        seller:users!listings_seller_id_fkey(display_name, avatar_url, affiliation, grad_year, created_at)`,
     )
     .eq('id', id)

@@ -6,7 +6,7 @@ const AVATAR_BUCKET = 'avatars'
 
 // The columns a user may read and change on their own profile. The database
 // only lets users update display_name, avatar_url, grad_year, and affiliation.
-const PROFILE_COLUMNS = 'id, display_name, avatar_url, grad_year, affiliation, created_at'
+const PROFILE_COLUMNS = 'id, display_name, avatar_url, grad_year, affiliation, bio, created_at'
 
 export async function fetchMyProfile(userId) {
   const { data, error } = await supabase
@@ -70,4 +70,19 @@ export async function deleteMyAccount(userId, avatarUrl) {
 export async function changePassword(password) {
   const { error } = await supabase.auth.updateUser({ password })
   if (error) throw error
+}
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+// Anyone's public profile, for /users/:id. Only columns members are allowed
+// to see (never email). Returns null when there's no such user.
+export async function fetchPublicProfile(userId) {
+  if (!UUID_PATTERN.test(userId)) return null
+  const { data, error } = await supabase
+    .from('users')
+    .select('id, display_name, avatar_url, grad_year, affiliation, bio, status, created_at')
+    .eq('id', userId)
+    .maybeSingle()
+  if (error) throw error
+  return data
 }

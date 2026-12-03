@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router'
 
 import { useAuth } from '../auth/AuthContext'
 import Nav from '../components/Nav'
+import ReviewsSummary from '../components/ReviewsSummary'
 import {
   changePassword,
   deleteMyAccount,
@@ -15,6 +16,7 @@ import './Sell.css'
 import './Profile.css'
 
 const MAX_NAME = 50
+const MAX_BIO = 300 // users_bio_check
 const MAX_PHOTO_MB = 5
 const MIN_PASSWORD_LENGTH = 8
 const MIN_GRAD_YEAR = 1950
@@ -32,6 +34,7 @@ function ProfileForm({ userId, profile, onSaved }) {
   const [name, setName] = useState(profile.display_name)
   const [gradYear, setGradYear] = useState(profile.grad_year ? String(profile.grad_year) : '')
   const [affiliation, setAffiliation] = useState(profile.affiliation)
+  const [bio, setBio] = useState(profile.bio ?? '')
   const [photo, setPhoto] = useState(null) // { file, url } for a newly picked photo
   const [removePhoto, setRemovePhoto] = useState(false) // true = clear the photo on save
   const [errors, setErrors] = useState({})
@@ -88,7 +91,7 @@ function ProfileForm({ userId, profile, onSaved }) {
       else if (removePhoto) avatarUrl = null
       const saved = await updateMyProfile(
         userId,
-        { display_name: trimmedName, grad_year: year, affiliation, avatar_url: avatarUrl },
+        { display_name: trimmedName, grad_year: year, affiliation, bio: bio.trim() || null, avatar_url: avatarUrl },
         profile.avatar_url,
       )
       setPhoto(null)
@@ -178,6 +181,30 @@ function ProfileForm({ userId, profile, onSaved }) {
           )}
         </div>
 
+        <div className="field">
+          <div className="field__label-row">
+            <label className="field__label" htmlFor="profile-bio">
+              About you <span className="field__optional">optional</span>
+            </label>
+            <span className="field__count">
+              {bio.length}/{MAX_BIO}
+            </span>
+          </div>
+          <textarea
+            id="profile-bio"
+            className="text-input"
+            rows={3}
+            maxLength={MAX_BIO}
+            placeholder="e.g. CS major, usually around Snell or West Village. Happy to trade textbooks."
+            aria-describedby="profile-bio-hint"
+            value={bio}
+            onChange={(event) => setBio(event.target.value)}
+          />
+          <p className="field__hint" id="profile-bio-hint">
+            Shown on your public profile. Don’t include your address or phone number.
+          </p>
+        </div>
+
         <fieldset className="field">
           <legend className="field__label">Status</legend>
           <div className="option-row">
@@ -242,6 +269,22 @@ function ProfileForm({ userId, profile, onSaved }) {
 
 // Listings are managed on the seller dashboard. The nav link to it is hidden
 // on phones, so the profile links there too.
+// What buyers and sellers have said about you after sales.
+function YourRatings({ userId }) {
+  return (
+    <section className="sell__card" aria-labelledby="profile-ratings-heading">
+      <h2 className="sell__section-title" id="profile-ratings-heading">
+        Your ratings
+      </h2>
+      <ReviewsSummary
+        userId={userId}
+        limit={5}
+        emptyText="No ratings yet. After a sale, you and the other person can rate each other."
+      />
+    </section>
+  )
+}
+
 function ListingsLink() {
   return (
     <section className="sell__card" aria-labelledby="profile-listings-heading">
@@ -440,6 +483,9 @@ function Profile() {
             <div>
               <h1 className="sell__title">Your profile</h1>
               <p className="sell__subtitle">{user.email}</p>
+              <Link className="profile__public-link" to={`/users/${user.id}`}>
+                View your public profile
+              </Link>
             </div>
             <button className="btn btn--secondary" type="button" onClick={() => navigate('/logout')}>
               Log out
@@ -455,6 +501,7 @@ function Profile() {
           ) : (
             <>
               <ProfileForm userId={user.id} profile={profile} onSaved={setProfile} />
+              <YourRatings userId={user.id} />
               <ListingsLink />
               <PasswordForm />
               <DeleteAccount userId={user.id} avatarUrl={profile.avatar_url} />

@@ -3,7 +3,9 @@ import { Link, useParams, useSearchParams } from 'react-router'
 
 import { useAuth } from '../auth/AuthContext'
 import Nav from '../components/Nav'
+import ReviewsSummary from '../components/ReviewsSummary'
 import ShareButton from '../components/ShareButton'
+import TagChip from '../components/TagChip'
 import TradeOfferButton from '../components/TradeOfferButton'
 import { fetchListing } from '../data/listings'
 import { pickupMapFor } from '../data/pickupLocations'
@@ -122,7 +124,7 @@ function PickupMap({ spot }) {
   )
 }
 
-function SellerCard({ seller }) {
+function SellerCard({ seller, sellerId }) {
   if (!seller) return null
 
   const about = [seller.affiliation, seller.grad_year && `Class of ${seller.grad_year}`]
@@ -143,12 +145,17 @@ function SellerCard({ seller }) {
           </span>
         )}
         <div className="seller__info">
-          <p className="seller__name">{seller.name}</p>
+          <Link className="seller__name seller__link" to={`/users/${sellerId}`}>
+            {seller.name}
+          </Link>
           {about && <p className="seller__meta">{about}</p>}
           <p className="seller__meta">Member since {seller.member_since}</p>
-          <p className="seller__meta">No reviews yet</p>
         </div>
       </div>
+      <ReviewsSummary userId={sellerId} emptyText="No ratings yet. They haven’t finished a sale on Husky Exchange." />
+      <Link className="btn btn--secondary seller__profile" to={`/users/${sellerId}`}>
+        View {seller.name}’s profile
+      </Link>
     </section>
   )
 }
@@ -241,6 +248,19 @@ function ListingView({ listing, isOwner }) {
             {listing.course_code && <li className="pill">{listing.course_code}</li>}
           </ul>
 
+          {/* Each tag opens Browse showing everything with that tag. */}
+          {listing.tags.length > 0 && (
+            <ul className="detail__tags" aria-label="Tags">
+              {listing.tags.map((name) => (
+                <li key={name}>
+                  <TagChip asChild>
+                    <Link to={`/browse?tag=${encodeURIComponent(name)}`}>#{name}</Link>
+                  </TagChip>
+                </li>
+              ))}
+            </ul>
+          )}
+
           <dl className="detail__facts">
             <div>
               <dt>{listing.pickup_spot === ONLINE_PICKUP ? 'Delivery' : 'Pickup spot'}</dt>
@@ -300,7 +320,7 @@ function ListingView({ listing, isOwner }) {
 
         <PickupMap spot={listing.pickup_spot} />
 
-        <SellerCard seller={listing.seller} />
+        <SellerCard seller={listing.seller} sellerId={listing.seller_id} />
 
         {/* Kept small and away from the buying actions on purpose. */}
         {!isOwner && (

@@ -287,3 +287,15 @@
   align-self: flex-end;
   font-variant-numeric: tabular-nums;
 }
+
+/* The other person's name links to their profile. */
+.chat__person:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.chat__person:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+  border-radius: 4px;
+}

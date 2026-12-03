@@ -5,7 +5,9 @@ import { toast } from 'sonner'
 
 import { useAuth } from '../auth/AuthContext'
 import EmptyState from '../components/EmptyState'
+import MarkSoldDialog from '../components/MarkSoldDialog'
 import Nav from '../components/Nav'
+import RateTradeDialog from '../components/RateTradeDialog'
 import { Button } from '../components/ui/button'
 import {
   Dialog,
@@ -71,7 +73,41 @@ function Summary({ listings }) {
 
 // ── One listing ─────────────────────────────────────────────────────────────
 
-function ListingRow({ listing, busy, onStatusChange, onDelete }) {
+// For sold listings: who bought it, and the next step for rating them.
+function SaleLine({ listing, onAddBuyer, onRate }) {
+  if (listing.status !== 'sold') return null
+
+  if (!listing.buyer_id) {
+    return (
+      <p className="dash-listing__sale">
+        <span>No buyer recorded.</span>
+        <button className="dash-listing__sale-action" type="button" onClick={() => onAddBuyer(listing)}>
+          Add buyer
+        </button>
+      </p>
+    )
+  }
+  return (
+    <p className="dash-listing__sale">
+      <span>
+        Sold to{' '}
+        <Link className="dash-listing__buyer" to={`/users/${listing.buyer_id}`}>
+          {listing.buyer_name ?? 'a member'}
+        </Link>
+        .
+      </span>
+      {listing.rated_by_me ? (
+        <span>You rated them.</span>
+      ) : (
+        <button className="dash-listing__sale-action" type="button" onClick={() => onRate(listing)}>
+          Rate buyer
+        </button>
+      )}
+    </p>
+  )
+}
+
+function ListingRow({ listing, busy, onStatusChange, onDelete, onAddBuyer, onRate }) {
   const statusId = `status-${listing.id}`
   const dateLine =
     listing.status === 'sold' && listing.sold_at
@@ -95,6 +131,7 @@ function ListingRow({ listing, busy, onStatusChange, onDelete }) {
           </span>
           <span>{[dateLine, listing.campus_area].filter(Boolean).join(' · ')}</span>
         </p>
+        <SaleLine listing={listing} onAddBuyer={onAddBuyer} onRate={onRate} />
       </div>
 
       <div className="dash-listing__controls">
@@ -140,11 +177,11 @@ function ListingRow({ listing, busy, onStatusChange, onDelete }) {
   )
 }
 
-// ── Confirm dialogs ─────────────────────────────────────────────────────────
+// ── Delete dialog ───────────────────────────────────────────────────────────
 
-// Marking as sold and deleting are hard to take back, so both ask first.
+// Deleting can't be undone, so it asks first. (Marking as sold has its own
+// dialog, MarkSoldDialog, which also asks who bought it.)
 function ConfirmDialog({ action, busy, onConfirm, onCancel }) {
-  const isDelete = action?.type === 'delete'
   const title = action?.listing.title
   const deleteText =
     action?.listing.status === 'sold'
@@ -155,12 +192,8 @@ function ConfirmDialog({ action, busy, onConfirm, onCancel }) {
     <Dialog open={Boolean(action)} onOpenChange={(open) => !open && !busy && onCancel()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{isDelete ? 'Delete this listing?' : 'Mark as sold?'}</DialogTitle>
-          <DialogDescription>
-            {isDelete
-              ? deleteText
-              : `“${title}” will come off Browse. It stays on your dashboard until you delete it, and you can set it back to active if the sale falls through.`}
-          </DialogDescription>
+          <DialogTitle>Delete this listing?</DialogTitle>
+          <DialogDescription>{deleteText}</DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <DialogClose asChild>
@@ -168,8 +201,8 @@ function ConfirmDialog({ action, busy, onConfirm, onCancel }) {
               Cancel
             </Button>
           </DialogClose>
-          <Button variant={isDelete ? 'destructive' : 'primary'} loading={busy} onClick={onConfirm}>
-            {isDelete ? 'Delete listing' : 'Mark as sold'}
+          <Button variant="destructive" loading={busy} onClick={onConfirm}>
+            Delete listing
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -185,7 +218,9 @@ function Dashboard() {
   const [loadError, setLoadError] = useState(false)
   const [filter, setFilter] = useState('all')
   const [busyId, setBusyId] = useState(null)
-  const [confirm, setConfirm] = useState(null) // { type: 'sold' | 'delete', listing }
+  const [confirm, setConfirm] = useState(null) // { type: 'delete', listing }
+  const [soldFor, setSoldFor] = useState(null) // listing being marked sold / given a buyer
+  const [rateFor, setRateFor] = useState(null) // sold listing whose buyer is being rated
 
   useEffect(() => {
     fetchMyListings(user.id)
@@ -230,13 +265,36 @@ function Dashboard() {
 
   function handleStatusChange(listing, status) {
     if (status === listing.status) return
-    if (status === 'sold') setConfirm({ type: 'sold', listing })
+    if (status === 'sold') setSoldFor(listing)
     else applyStatus(listing, status)
   }
 
   function handleConfirm() {
-    if (confirm.type === 'delete') removeListing(confirm.listing)
-    else applyStatus(confirm.listing, 'sold')
+    removeListing(confirm.listing)
+  }
+
+  function handleSold(saved, buyer) {
+    const listing = soldFor
+    setListings((current) =>
+      current.map((item) =>
+        item.id === saved.id ? { ...item, ...saved, buyer_name: buyer?.name ?? null } : item,
+      ),
+    )
+    setSoldFor(null)
+    toast.success(
+      buyer
+        ? `Marked “${listing.title}” as sold to ${buyer.name}. You can rate each other now.`
+        : `Marked “${listing.title}” as sold.`,
+    )
+  }
+
+  function handleRated() {
+    const listing = rateFor
+    setListings((current) =>
+      current.map((item) => (item.id === listing.id ? { ...item, rated_by_me: true } : item)),
+    )
+    setRateFor(null)
+    toast.success(`Thanks! Your rating of ${listing.buyer_name ?? 'the buyer'} is saved.`)
   }
 
   const countFor = (value) =>
@@ -303,6 +361,8 @@ function Dashboard() {
                   busy={busyId === listing.id}
                   onStatusChange={handleStatusChange}
                   onDelete={(item) => setConfirm({ type: 'delete', listing: item })}
+                  onAddBuyer={setSoldFor}
+                  onRate={setRateFor}
                 />
               ))}
             </ul>
@@ -334,6 +394,16 @@ function Dashboard() {
         busy={Boolean(busyId)}
         onConfirm={handleConfirm}
         onCancel={() => setConfirm(null)}
+      />
+      <MarkSoldDialog listing={soldFor} onOpenChange={(open) => !open && setSoldFor(null)} onSold={handleSold} />
+      <RateTradeDialog
+        open={Boolean(rateFor)}
+        onOpenChange={(open) => !open && setRateFor(null)}
+        listingId={rateFor?.id}
+        listingTitle={rateFor?.title}
+        otherName={rateFor?.buyer_name ?? 'the buyer'}
+        otherRole="buyer"
+        onDone={handleRated}
       />
     </>
   )

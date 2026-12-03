@@ -14,7 +14,7 @@ const MESSAGE_PAGE = 200
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 const PERSON = 'display_name, avatar_url'
-const LISTING = 'id, title, price_cents, is_free, open_to_trade, status, listing_images(url, position)'
+const LISTING = 'id, title, price_cents, is_free, open_to_trade, status, buyer_id, listing_images(url, position)'
 
 // Database rules raise errors written for users (code P0001), so those are
 // shown as is. Anything else gets a general message; the original stays on
@@ -43,6 +43,8 @@ function toConversation(row, userId) {
   return {
     id: row.id,
     role: iAmBuyer ? 'buyer' : 'seller',
+    buyer_id: row.buyer_id,
+    other_id: iAmBuyer ? row.seller_id : row.buyer_id,
     other_name: other?.display_name ?? 'Husky Exchange member',
     other_avatar_url: other?.avatar_url ?? null,
     last_message_at: row.last_message_at,
@@ -50,6 +52,8 @@ function toConversation(row, userId) {
       id: row.listing.id,
       title: row.listing.title,
       status: row.listing.status,
+      // Who it was sold to, if anyone (rating needs this).
+      buyer_id: row.listing.buyer_id,
       price_label: priceLabel(row.listing),
       cover_url: coverOf(row.listing),
     },
@@ -143,6 +147,7 @@ export async function fetchListingForNewConversation(listingId) {
 
   return {
     seller_id: data.seller_id,
+    other_id: data.seller_id,
     other_name: data.seller?.display_name ?? 'the seller',
     other_avatar_url: data.seller?.avatar_url ?? null,
     listing: {

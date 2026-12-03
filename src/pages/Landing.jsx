@@ -6,7 +6,8 @@ import SearchBar from '../components/SearchBar'
 import { sampleListings } from '../data/sampleListings'
 import './Landing.css'
 
-const HERO_CATEGORIES = ['Textbooks', 'Furniture', 'Electronics', 'Tickets', 'Bikes']
+// Must be real categories (see CATEGORIES in sampleListings.js) so the links find listings.
+const HERO_CATEGORIES = ['Textbooks', 'Furniture', 'Electronics', 'Tickets', 'Dorm essentials']
 
 const STEPS = [
   {
