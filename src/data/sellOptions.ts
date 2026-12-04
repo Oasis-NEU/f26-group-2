@@ -8,7 +8,7 @@ export const SELL_CATEGORIES = [
   'Electronics',
   'Furniture',
   'Clothing',
-  'Dorm & Kitchen',
+  'Dorm essentials',
   'Other',
 ] as const
 

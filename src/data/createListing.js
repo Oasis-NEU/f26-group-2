@@ -11,7 +11,7 @@ const CATEGORY_VALUES = {
   Electronics: 'electronics',
   Furniture: 'furniture',
   Clothing: 'clothing',
-  'Dorm & Kitchen': 'dorm_essentials',
+  'Dorm essentials': 'dorm_essentials',
   Other: 'other',
 }
 

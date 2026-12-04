@@ -5,6 +5,8 @@ import { cn } from '@/lib/utils'
 
 function formatPrice(cents) {
   if (cents === 0) return 'Free'
+  // Trade-only listings have no price (null), which would otherwise show "$0".
+  if (cents == null) return 'Trade only'
   return `$${(cents / 100).toLocaleString('en-US', { maximumFractionDigits: 2 })}`
 }
 
