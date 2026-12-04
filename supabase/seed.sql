@@ -99,7 +99,9 @@ values
 
   ('00000000-0000-4000-b000-000000000005', '00000000-0000-4000-a000-000000000003',
    'Celtics vs. Knicks: 2 tickets', 'Two seats together in the balcony. Selling at face value, transferred through the app.',
-   'tickets', 15000, false, false, 'new', null, null, '2026-12-12', 'Huntington Ave',
+   -- Tickets have no condition, and the event date must not be in the past
+   -- (KAN-38), so it's relative to whenever the seed runs.
+   'tickets', 15000, false, false, null, null, null, current_date + 14, 'Huntington Ave',
    '{venmo,zelle}', 'active', null, null, now() - interval '30 minutes'),
 
   ('00000000-0000-4000-b000-000000000006', '00000000-0000-4000-a000-000000000001',
