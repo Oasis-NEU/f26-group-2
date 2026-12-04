@@ -1,0 +1,188 @@
+.slideshow {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+
+.slideshow__frame {
+  position: relative;
+}
+
+.slideshow__slide {
+  display: block;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  animation: slideshow-fade 0.35s ease;
+
+  &:hover {
+    border-color: var(--border-strong);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+  }
+}
+
+@keyframes slideshow-fade {
+  from {
+    opacity: 0.4;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slideshow__slide {
+    animation: none;
+  }
+}
+
+.slideshow__img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background: var(--surface-2);
+}
+
+.slideshow__caption {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px;
+  overflow-wrap: anywhere;
+}
+
+.slideshow__price {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.slideshow__title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 16px;
+  line-height: 1.35;
+}
+
+.slideshow__meta {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+/* Overlay the size of the photo; the arrows sit on its left and right edges.
+   Clicks pass through to the slide link except on the arrows themselves. */
+.slideshow__arrows {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  aspect-ratio: 4 / 3;
+  padding-inline: 12px;
+  pointer-events: none;
+}
+
+.slideshow__arrow {
+  display: flex;
+  pointer-events: auto;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: rgba(18, 18, 18, 0.8);
+  color: var(--text);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--surface-2);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+  }
+}
+
+.slideshow__controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.slideshow__dots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* 24px tap area around an 8px dot. */
+.slideshow__dot {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+
+  &::after {
+    content: '';
+    display: block;
+    width: 8px;
+    height: 8px;
+    margin: auto;
+    border-radius: 999px;
+    background: var(--control-border);
+  }
+
+  &:hover::after {
+    background: var(--text-muted);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: -2px;
+    border-radius: 999px;
+  }
+}
+
+.slideshow__dot--active::after {
+  background: var(--text);
+}
+
+.slideshow__pause {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+  }
+}

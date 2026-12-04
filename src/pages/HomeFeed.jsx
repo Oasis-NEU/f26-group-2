@@ -8,7 +8,15 @@ import SearchBar from '../components/SearchBar'
 import TagChip from '../components/TagChip'
 import { fetchListings } from '../data/listings'
 import { CATEGORIES, CONDITIONS, PAYMENT_METHODS } from '../data/sampleListings'
-import { DIRECT, NO_MATCH, matchingSellers, popularTags, searchMatch, searchWords } from '../data/search'
+import {
+  DIRECT,
+  NO_MATCH,
+  matchingSellers,
+  popularTags,
+  searchMatch,
+  searchWords,
+  suggestCorrection,
+} from '../data/search'
 import { ONLINE_PICKUP } from '../data/sellOptions'
 import { getInitials } from '../utils/initials'
 import './HomeFeed.css'
@@ -166,23 +174,32 @@ function HomeFeed() {
     ? (allListings.find((listing) => listing.seller_id === sellerId)?.seller_name ?? 'this seller')
     : ''
 
-  const listings = useMemo(() => {
+  // Listings that pass every filter except the search words. The search runs
+  // on these, and "Did you mean" suggestions come only from these, so a
+  // suggestion never leads to zero results because of another filter.
+  const pool = useMemo(() => {
     const min = minPrice === '' ? null : Number(minPrice) * 100
     const max = maxPrice === '' ? null : Number(maxPrice) * 100
 
-    const matchOf = new Map()
-    const filtered = allListings.filter((listing) => {
+    return allListings.filter((listing) => {
       if (category === 'Free' ? listing.price_cents !== 0 : category !== 'All' && listing.category !== category) return false
       if (sellerId && listing.seller_id !== sellerId) return false
       if (tag && !listing.tags.includes(tag)) return false
-      const match = searchMatch(listing, words)
-      if (match === NO_MATCH) return false
-      matchOf.set(listing.id, match)
       if (min !== null && listing.price_cents < min) return false
       if (max !== null && listing.price_cents > max) return false
       if (conditions.length && !conditions.includes(listing.condition)) return false
       if (payments.length && !payments.some((p) => listing.payment_methods.includes(p))) return false
       if (pickups.length && !pickups.includes(listing.pickup_spot)) return false
+      return true
+    })
+  }, [allListings, category, sellerId, tag, minPrice, maxPrice, conditions, payments, pickups])
+
+  const listings = useMemo(() => {
+    const matchOf = new Map()
+    const filtered = pool.filter((listing) => {
+      const match = searchMatch(listing, words)
+      if (match === NO_MATCH) return false
+      matchOf.set(listing.id, match)
       return true
     })
 
@@ -198,7 +215,27 @@ function HomeFeed() {
       .filter((listing) => matchOf.get(listing.id) !== DIRECT)
       .map((listing) => ({ ...listing, related: true }))
     return [...direct, ...related]
-  }, [allListings, category, sellerId, tag, words, minPrice, maxPrice, conditions, payments, pickups, sort])
+  }, [pool, words, sort])
+
+  // "Did you mean …?" when the search has no exact matches but is a few typos
+  // away from a tag or listing title.
+  const hasDirectMatch = listings.some((listing) => !listing.related)
+  const suggestion = useMemo(
+    () => (query && loadState === 'ready' && !hasDirectMatch ? suggestCorrection(pool, query) : null),
+    [query, loadState, hasDirectMatch, pool],
+  )
+
+  // A tag suggestion becomes the tag filter; a listing suggestion becomes the search.
+  function acceptSuggestion() {
+    const params = new URLSearchParams(searchParams)
+    if (suggestion.kind === 'tag') {
+      params.set('tag', suggestion.value)
+      params.delete('q')
+    } else {
+      params.set('q', suggestion.value)
+    }
+    setSearchParams(params)
+  }
 
   const relatedCategories = [...new Set(listings.filter((listing) => listing.related).map((listing) => listing.category))]
     .join(', ')
@@ -370,6 +407,16 @@ function HomeFeed() {
                 Clear all
               </button>
             </div>
+          )}
+
+          {suggestion && (
+            <p className="feed__suggestion">
+              Did you mean{' '}
+              <button className="feed__suggestion-link" type="button" onClick={acceptSuggestion}>
+                “{suggestion.kind === 'tag' ? `#${suggestion.value}` : suggestion.value}”
+              </button>
+              ?
+            </p>
           )}
 
           <div className="feed__head">
