@@ -118,6 +118,8 @@ function ReportCard({ report, myId, onChanged }) {
   const [confirm, setConfirm] = useState(null) // null | 'remove' | 'suspend'
   const [busy, setBusy] = useState(false)
   const open = report.status === 'open'
+  // Contact-form messages (target_type 'support'): no target, just a reply.
+  const isSupport = report.target_type === 'support'
   const account = accountOf(report)
   const canSuspend = account && account.status !== 'suspended' && account.id !== myId && account.role !== 'admin'
   const canRemove = report.target_type === 'listing' && report.target
@@ -139,10 +141,12 @@ function ReportCard({ report, myId, onChanged }) {
   return (
     <li className="admin-card">
       <div className="admin-card__head">
-        <span className="admin-badge admin-badge--reason">{REASON_LABELS[report.reason] ?? report.reason}</span>
+        <span className={`admin-badge ${isSupport ? 'admin-badge--support' : 'admin-badge--reason'}`}>
+          {isSupport ? 'Contact message' : (REASON_LABELS[report.reason] ?? report.reason)}
+        </span>
         <span className="admin-muted">
-          {TARGET_LABELS[report.target_type]} · reported by <PersonLink person={report.reporter} /> ·{' '}
-          {formatDate(report.created_at)}
+          {isSupport ? 'from' : `${TARGET_LABELS[report.target_type]} · reported by`}{' '}
+          <PersonLink person={report.reporter} /> · {formatDate(report.created_at)}
         </span>
         {open && report.open_count > 1 && (
           <span className="admin-badge admin-badge--warn">{report.open_count} open reports on this</span>
@@ -182,14 +186,19 @@ function ReportCard({ report, myId, onChanged }) {
       {open ? (
         <div className="admin-card__actions-area">
           <label className="admin-label" htmlFor={noteId}>
-            Note <span className="admin-optional">optional, only admins see it</span>
+            {isSupport ? 'Reply' : 'Note'}{' '}
+            <span className="admin-optional">
+              {isSupport
+                ? 'shown to them on their Contact page'
+                : 'optional; the person who reported it sees this with the outcome'}
+            </span>
           </label>
           <textarea
             id={noteId}
             className="text-input admin-textarea"
             rows={2}
             maxLength={1000}
-            placeholder="Why you decided this"
+            placeholder={isSupport ? 'Your reply' : 'What you decided and why'}
             value={note}
             onChange={(event) => setNote(event.target.value)}
           />
@@ -233,21 +242,29 @@ function ReportCard({ report, myId, onChanged }) {
               <Button
                 variant="secondary"
                 loading={busy}
-                onClick={() => run(() => dismissReport(report.id, note), 'Report dismissed.')}
+                onClick={() =>
+                  run(() => dismissReport(report.id, note), isSupport ? 'Reply sent.' : 'Report dismissed.')
+                }
               >
-                Dismiss
+                {isSupport ? (note.trim() ? 'Send reply' : 'Mark answered') : 'Dismiss'}
               </Button>
             </div>
           )}
         </div>
       ) : (
         <p className="admin-outcome">
-          <span className="admin-badge">{OUTCOME_LABELS[report.status] ?? report.status}</span>
+          <span className="admin-badge">
+            {isSupport && report.status === 'dismissed' ? 'Answered' : (OUTCOME_LABELS[report.status] ?? report.status)}
+          </span>
           <span className="admin-muted">
             by {report.resolver?.display_name ?? 'an admin'}
             {report.resolved_at && ` · ${formatDate(report.resolved_at)}`}
           </span>
-          {report.admin_note && <span className="admin-outcome__note">Note: {report.admin_note}</span>}
+          {report.admin_note && (
+            <span className="admin-outcome__note">
+              {isSupport ? 'Reply' : 'Note'}: {report.admin_note}
+            </span>
+          )}
         </p>
       )}
     </li>

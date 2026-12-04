@@ -1,0 +1,116 @@
+/* Help page: search box, topic chips, and question accordions. */
+
+.help-search {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.help-search__label {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.info .help-search__input {
+  height: 44px;
+  font-size: 16px;
+
+  &:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 1px;
+  }
+}
+
+.help-search__count {
+  min-height: 20px;
+  font-size: 13px;
+}
+
+.help-topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  /* Chips, not underlined text links (beats .info__body a). */
+  .info__body & .chip,
+  .chip {
+    color: var(--text);
+    font-weight: 500;
+    text-decoration: none;
+  }
+
+  .chip:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+  }
+}
+
+.info__section[id] {
+  scroll-margin-top: 24px;
+}
+
+.help-items {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--bg-alt);
+}
+
+.help-item + .help-item {
+  border-top: 1px solid var(--border);
+}
+
+.help-item__q {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  padding: 12px 16px;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  /* Chevron that turns when open. */
+  &::after {
+    content: '';
+    flex-shrink: 0;
+    width: 8px;
+    height: 8px;
+    border-right: 2px solid var(--text-muted);
+    border-bottom: 2px solid var(--text-muted);
+    transform: rotate(45deg);
+    transition: transform 0.15s;
+  }
+
+  &:hover {
+    background: var(--surface);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: -2px;
+    border-radius: var(--radius-card);
+  }
+}
+
+.help-item[open] .help-item__q::after {
+  transform: rotate(-135deg);
+}
+
+.help-item__a {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 16px 16px;
+  font-size: 14px;
+  line-height: 1.6;
+}

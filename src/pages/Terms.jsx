@@ -1,12 +1,16 @@
+import { Link } from 'react-router'
+
 import { useAuth } from '../auth/AuthContext'
 import Nav from '../components/Nav'
+import { useScrollToHash } from '../hooks/useScrollToHash'
 import './Terms.css'
 
 // Update this date whenever the terms change.
-const LAST_UPDATED = 'November 26, 2026'
+const LAST_UPDATED = 'December 3, 2026'
 
 function Terms() {
   const { session } = useAuth()
+  useScrollToHash()
 
   return (
     <>
@@ -24,7 +28,7 @@ function Terms() {
             you agree to them. They’re short, so please read them.
           </p>
 
-          <section>
+          <section id="what">
             <h2>1. What Husky Exchange is</h2>
             <p>
               Husky Exchange is a student project that helps Northeastern students buy, sell, and trade
@@ -37,7 +41,7 @@ function Terms() {
             </p>
           </section>
 
-          <section>
+          <section id="who">
             <h2>2. Who can use it</h2>
             <ul>
               <li>You need a verified @northeastern.edu email address to create an account.</li>
@@ -46,7 +50,7 @@ function Terms() {
             </ul>
           </section>
 
-          <section>
+          <section id="buying-selling">
             <h2>3. Buying and selling</h2>
             <ul>
               <li>
@@ -65,7 +69,7 @@ function Terms() {
             </ul>
           </section>
 
-          <section>
+          <section id="prohibited">
             <h2>4. What you can’t list</h2>
             <ul>
               <li>Anything illegal, stolen, counterfeit, or recalled.</li>
@@ -77,7 +81,7 @@ function Terms() {
             </ul>
           </section>
 
-          <section>
+          <section id="conduct">
             <h2>5. Your listings and how you act</h2>
             <ul>
               <li>Describe items honestly, with your own photos, and keep the status up to date.</li>
@@ -92,7 +96,7 @@ function Terms() {
             </ul>
           </section>
 
-          <section>
+          <section id="data">
             <h2>6. Your account and data</h2>
             <ul>
               <li>
@@ -115,7 +119,7 @@ function Terms() {
             </ul>
           </section>
 
-          <section>
+          <section id="guarantees">
             <h2>7. No guarantees</h2>
             <p>
               Husky Exchange is provided as is. We don’t guarantee that listings are accurate, that
@@ -125,11 +129,19 @@ function Terms() {
             </p>
           </section>
 
-          <section>
+          <section id="changes">
             <h2>8. Changes to these terms</h2>
             <p>
               We may update these terms. When we do, we’ll change the date at the top of this page.
               If you keep using Husky Exchange after that, you agree to the new terms.
+            </p>
+          </section>
+
+          <section id="questions">
+            <h2>9. Questions</h2>
+            <p>
+              See the <Link to="/help">help page</Link>, or <Link to="/contact">send us a message</Link>.
+              To report a listing or a person, use the Report button on it.
             </p>
           </section>
         </article>

@@ -1,0 +1,150 @@
+/* Shared layout for About, Help, and Contact: one readable column. */
+
+.info {
+  display: flex;
+  justify-content: center;
+  padding-block: 32px 96px;
+
+  @media (min-width: 768px) {
+    padding-block: 56px 120px;
+  }
+}
+
+.info__body {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  width: 100%;
+  max-width: 760px;
+  color: var(--text-muted);
+  font-size: 15px;
+  line-height: 1.6;
+
+  p,
+  h1,
+  h2,
+  h3 {
+    margin: 0;
+  }
+
+  a:not(.btn) {
+    color: var(--text);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  a:not(.btn):focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+.info__header {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.info__title {
+  color: var(--text);
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+
+  @media (min-width: 768px) {
+    font-size: 36px;
+  }
+}
+
+.info__lead {
+  font-size: 17px;
+  line-height: 1.55;
+}
+
+.info__section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.info__heading {
+  color: var(--text);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.info__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding-left: 20px;
+}
+
+/* Cards (steps, reasons) */
+
+.info__cards {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @media (min-width: 640px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.info__card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--bg-alt);
+}
+
+.info__card-title {
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.info__number {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.info__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  .btn {
+    min-height: 44px;
+  }
+
+  .btn:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+  }
+}
+
+.info__callout {
+  padding: 14px 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-card);
+  background: var(--bg-alt);
+  font-size: 14px;
+}

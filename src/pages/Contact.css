@@ -1,0 +1,184 @@
+/* Contact page: message form and "Your messages and reports". */
+
+.contact-muted {
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.contact-sent {
+  padding: 12px 14px;
+  border: 1px solid var(--success);
+  border-radius: var(--radius-btn);
+  background: rgba(30, 122, 79, 0.15);
+  color: var(--text);
+  font-size: 14px;
+}
+
+.contact-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--bg-alt);
+
+  @media (min-width: 768px) {
+    padding: 24px;
+  }
+}
+
+.contact-form__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.contact-form__label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.contact-form__label {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.contact-form__count {
+  color: var(--text-subtle);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.contact-form__hint {
+  font-size: 13px;
+}
+
+.contact-form__error {
+  color: var(--danger-text);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.info .contact-form__select {
+  height: 44px;
+  padding-right: 36px;
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23a3a3a3' stroke-width='1.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  cursor: pointer;
+}
+
+.info .contact-form__textarea {
+  height: auto;
+  min-height: 120px;
+  padding: 10px 12px;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.info .contact-form__select:focus-visible,
+.info .contact-form__textarea:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
+
+.info .contact-form__textarea[aria-invalid='true'] {
+  border-color: var(--danger-text);
+}
+
+.contact-form__submit {
+  align-self: stretch;
+
+  @media (min-width: 640px) {
+    align-self: flex-end;
+    min-width: 160px;
+  }
+}
+
+/* What you've sent */
+
+.submissions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.submission {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--bg-alt);
+}
+
+.submission__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+
+.submission__kind {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.submission__status {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.submission__status--open {
+  background: var(--accent-soft);
+}
+
+.submission__text {
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.submission__reply {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--success);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.submission__reply-label {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 700;
+}

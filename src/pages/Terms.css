@@ -64,3 +64,15 @@
   color: var(--text-subtle);
   font-size: 13px;
 }
+
+/* Section anchors (e.g. /terms#prohibited from the Help page). */
+.terms__body section[id] {
+  scroll-margin-top: 24px;
+}
+
+.terms__body a {
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

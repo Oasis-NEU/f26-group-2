@@ -18,6 +18,9 @@ import ResetPassword from './pages/ResetPassword'
 import Sell from './pages/Sell'
 import Signup from './pages/Signup'
 import Terms from './pages/Terms'
+import About from './pages/About'
+import Contact from './pages/Contact'
+import Help from './pages/Help'
 import UserProfile from './pages/UserProfile'
 import Admin from './pages/Admin'
 
@@ -49,6 +52,10 @@ function App() {
             and the page shows its own message when the link is bad. */}
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/terms" element={<Terms />} />
+        {/* Public info pages (linked from the footer). Contact asks visitors to log in to send. */}
+        <Route path="/about" element={<About />} />
+        <Route path="/help" element={<Help />} />
+        <Route path="/contact" element={<Contact />} />
         {/* Logged-out visitors see card info only; details need a login. */}
         <Route path="/browse" element={<HomeFeed />} />
         {/* Component reference for the team; not linked from the app. */}
