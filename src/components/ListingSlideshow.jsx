@@ -1,9 +1,8 @@
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 
 import { useAuth } from '../auth/AuthContext'
-import { fetchListings } from '../data/listings'
 import './ListingSlideshow.css'
 
 const MAX_SLIDES = 8
@@ -19,28 +18,20 @@ function prefersReducedMotion() {
   return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 }
 
-// Landing-page slideshow of the newest listings that have a photo. Arrows (or
-// the ← → keys) move between slides; it also advances on its own every few
-// seconds, pausing while hovered or focused, when paused, or when the visitor
-// prefers reduced motion. Hidden if there's nothing to show.
-function ListingSlideshow() {
+// Landing-page slideshow of the newest listings that have a photo. `listings`
+// are feed cards, newest first (the page loads them). Arrows (or the ← → keys)
+// move between slides; it also advances on its own every few seconds, pausing
+// while hovered or focused, when paused, or when the visitor prefers reduced
+// motion. Hidden if there's nothing to show.
+function ListingSlideshow({ listings }) {
   const { session } = useAuth()
-  const [slides, setSlides] = useState([])
+  const slides = useMemo(
+    () => listings.filter((listing) => listing.image_url).slice(0, MAX_SLIDES),
+    [listings],
+  )
   const [index, setIndex] = useState(0)
   const [paused, setPaused] = useState(() => prefersReducedMotion())
   const [hovering, setHovering] = useState(false)
-
-  useEffect(() => {
-    let ignore = false
-    fetchListings()
-      .then((rows) => {
-        if (!ignore) setSlides(rows.filter((listing) => listing.image_url).slice(0, MAX_SLIDES))
-      })
-      .catch((error) => console.error(error))
-    return () => {
-      ignore = true
-    }
-  }, [])
 
   const count = slides.length
 

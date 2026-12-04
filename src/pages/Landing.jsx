@@ -1,10 +1,16 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 
 import ListingCard from '../components/ListingCard'
+import ListingSlideshow from '../components/ListingSlideshow'
 import Nav from '../components/Nav'
 import SearchBar from '../components/SearchBar'
-import { sampleListings } from '../data/sampleListings'
+import { fetchListings } from '../data/listings'
 import './Landing.css'
+
+// "Recently listed" is one row: 4 cards are rendered and Landing.css hides the
+// ones that would wrap (2 show on phones, 3 on tablets, 4 on desktop).
+const RECENT_COUNT = 4
 
 // Must be real categories (see CATEGORIES in sampleListings.js) so the links find listings.
 const HERO_CATEGORIES = ['Textbooks', 'Furniture', 'Electronics', 'Tickets', 'Dorm essentials']
@@ -25,6 +31,45 @@ const STEPS = [
 ]
 
 function Landing() {
+  // Newest active listings, shared by the slideshow and "Recently listed".
+  const [listings, setListings] = useState([])
+  // 'loading' | 'ready' | 'error'
+  const [loadState, setLoadState] = useState('loading')
+
+  useEffect(() => {
+    let ignore = false
+    fetchListings()
+      .then((rows) => {
+        if (ignore) return
+        setListings(rows)
+        setLoadState('ready')
+      })
+      .catch((error) => {
+        console.error(error)
+        if (!ignore) setLoadState('error')
+      })
+    return () => {
+      ignore = true
+    }
+  }, [])
+
+  let recent
+  if (loadState === 'loading') {
+    recent = <p className="recent__status">Loading listings…</p>
+  } else if (loadState === 'error') {
+    recent = <p className="recent__status">Couldn’t load listings. Refresh the page to try again.</p>
+  } else if (!listings.length) {
+    recent = <p className="recent__status">No listings yet. Sign up and be the first to post one.</p>
+  } else {
+    recent = (
+      <div className="listing-grid recent__grid">
+        {listings.slice(0, RECENT_COUNT).map((listing) => (
+          <ListingCard key={listing.id} listing={listing} />
+        ))}
+      </div>
+    )
+  }
+
   return (
     <>
       <Nav variant="public" />
@@ -32,27 +77,30 @@ function Landing() {
       <main>
         <section className="hero">
           <div className="container hero__inner">
-            <h1 className="hero__title">
-              Find what you need,
-              <br />
-              from people on campus.
-            </h1>
-            <p className="hero__lede">
-              Textbooks, furniture, electronics and more from people at Northeastern. Sign up with
-              your school email to buy or sell.
-            </p>
-            <SearchBar size="large" />
-            <div className="hero__chips">
-              {HERO_CATEGORIES.map((category) => (
-                <Link
-                  key={category}
-                  className="chip"
-                  to={`/browse?category=${encodeURIComponent(category)}`}
-                >
-                  {category}
-                </Link>
-              ))}
+            <div className="hero__text">
+              <h1 className="hero__title">
+                Find what you need,
+                <br />
+                from people on campus.
+              </h1>
+              <p className="hero__lede">
+                Textbooks, furniture, electronics and more from people at Northeastern. Sign up with
+                your school email to buy or sell.
+              </p>
+              <SearchBar size="large" />
+              <div className="hero__chips">
+                {HERO_CATEGORIES.map((category) => (
+                  <Link
+                    key={category}
+                    className="chip"
+                    to={`/browse?category=${encodeURIComponent(category)}`}
+                  >
+                    {category}
+                  </Link>
+                ))}
+              </div>
             </div>
+            <ListingSlideshow listings={listings} />
           </div>
         </section>
 
@@ -67,11 +115,7 @@ function Landing() {
                 See all →
               </Link>
             </div>
-            <div className="listing-grid">
-              {sampleListings.map((listing) => (
-                <ListingCard key={listing.id} listing={listing} />
-              ))}
-            </div>
+            {recent}
           </div>
         </section>
 

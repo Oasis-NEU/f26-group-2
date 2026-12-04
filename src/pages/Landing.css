@@ -1,12 +1,33 @@
+/* Phones and tablets: text, then the slideshow below it.
+   Desktop: text on the left, slideshow on the right. */
 .hero__inner {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 24px;
+  gap: 40px;
   padding-block: 48px 56px;
 
   @media (min-width: 1024px) {
+    flex-direction: row;
+    align-items: center;
+    gap: 56px;
     padding-block: 88px 72px;
+  }
+}
+
+.hero__text {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 24px;
+  min-width: 0;
+}
+
+.hero__inner .slideshow {
+  max-width: 560px;
+
+  @media (min-width: 1024px) {
+    flex: 0 1 440px;
   }
 }
 
@@ -43,6 +64,27 @@
   flex-direction: column;
   gap: 28px;
   padding-block: 56px 80px;
+}
+
+/* One row only: show as many cards as the grid has columns
+   (2 below 640px, 3 up to 1024px, 4 above; see .listing-grid). */
+.recent__grid > :nth-child(n + 3) {
+  display: none;
+
+  @media (min-width: 640px) {
+    display: flex;
+  }
+}
+
+.recent__grid > :nth-child(n + 4) {
+  @media (min-width: 640px) and (max-width: 1023px) {
+    display: none;
+  }
+}
+
+.recent__status {
+  color: var(--text-muted);
+  font-size: 15px;
 }
 
 .section-head {
