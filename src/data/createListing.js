@@ -1,4 +1,5 @@
 import { supabase } from '../supabaseClient'
+import { resizePhoto } from '../utils/resizePhoto'
 import { fileExtension, pathFromPublicUrl } from './storagePaths'
 
 const BUCKET = 'listing-images'
@@ -37,6 +38,17 @@ const PAYMENT_VALUES = {
 function readableError(error, verb = 'post') {
   const message = error?.message ?? ''
   if (message.includes('listings a day')) return new Error(message, { cause: error })
+  // Rejected by the photo bucket's own limits (see the KAN-41 migration).
+  if (/maximum allowed size|too large|payload/i.test(message)) {
+    return new Error('One of your photos is over 5 MB. Remove it or pick a smaller one.', {
+      cause: error,
+    })
+  }
+  if (/mime type|not supported/i.test(message)) {
+    return new Error('One of your photos is in a format we can’t use. Try a JPG or PNG.', {
+      cause: error,
+    })
+  }
   if (message.includes('row-level security')) {
     return new Error(`Your account can’t ${verb} listings right now. Try logging out and back in.`, {
       cause: error,
@@ -51,7 +63,8 @@ async function uploadPhotos(userId, listingId, listing) {
   const paths = []
   const images = []
 
-  for (const [position, file] of listing.photos.entries()) {
+  for (const [position, original] of listing.photos.entries()) {
+    const file = await resizePhoto(original)
     // Storage policies only allow uploads inside the user's own folder.
     const path = `${userId}/${listingId}/${position}.${fileExtension(file)}`
     const { error } = await supabase.storage
@@ -238,11 +251,12 @@ export async function updateListing(listingId, listing, photoItems) {
   for (const [position, item] of photoItems.entries()) {
     let url = item.url
     if (item.file) {
+      const file = await resizePhoto(item.file)
       // A unique name, so it can't clash with photos already in the folder.
-      const path = `${userId}/${listingId}/${Date.now()}-${position}.${fileExtension(item.file)}`
+      const path = `${userId}/${listingId}/${Date.now()}-${position}.${fileExtension(file)}`
       const { error: uploadError } = await supabase.storage
         .from(BUCKET)
-        .upload(path, item.file, { contentType: item.file.type })
+        .upload(path, file, { contentType: file.type })
       if (uploadError) {
         if (uploadedPaths.length) await supabase.storage.from(BUCKET).remove(uploadedPaths)
         throw readableError(uploadError, 'save')
