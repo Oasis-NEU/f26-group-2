@@ -8,7 +8,15 @@ import EmptyState from '../components/EmptyState'
 import Nav from '../components/Nav'
 import ReportContext from '../components/ReportContext'
 import { Button } from '../components/ui/button'
-import { dismissReport, fetchAdminCounts, fetchReports, removeListing, searchUsers, setUserStatus } from '../data/admin'
+import {
+  ADMIN_CHANGED_EVENT,
+  dismissReport,
+  fetchAdminCounts,
+  fetchReports,
+  removeListing,
+  searchUsers,
+  setUserStatus,
+} from '../data/admin'
 import { REASON_LABELS } from '../data/reports'
 import { useMyAccount } from '../hooks/useMyAccount'
 import { getInitials } from '../utils/initials'
@@ -271,7 +279,17 @@ function ReportCard({ report, myId, onChanged }) {
   )
 }
 
-function ReportsTab({ myId, onChanged }) {
+// Filters per tab: reports are opened and closed; contact messages are
+// waiting or answered.
+const CONTACT_FILTERS = [
+  { value: 'open', label: 'Waiting' },
+  { value: 'closed', label: 'Answered' },
+  { value: 'all', label: 'All' },
+]
+
+// The Reports tab (kind 'reports') and the Contact messages tab (kind 'contact').
+function ReportsTab({ myId, onChanged, kind = 'reports' }) {
+  const isContact = kind === 'contact'
   const [show, setShow] = useState('open')
   const [reports, setReports] = useState(null) // null while loading
   const [failed, setFailed] = useState(false)
@@ -279,7 +297,7 @@ function ReportsTab({ myId, onChanged }) {
 
   useEffect(() => {
     let ignore = false
-    fetchReports(show)
+    fetchReports(show, kind)
       .then((rows) => {
         if (ignore) return
         setReports(rows)
@@ -292,7 +310,7 @@ function ReportsTab({ myId, onChanged }) {
     return () => {
       ignore = true
     }
-  }, [show, version])
+  }, [show, version, kind])
 
   function handleChanged() {
     setVersion((n) => n + 1)
@@ -300,13 +318,14 @@ function ReportsTab({ myId, onChanged }) {
   }
 
   let content
-  if (failed) content = <p className="admin-error" role="alert">Couldn’t load reports. Refresh the page to try again.</p>
-  else if (!reports) content = <p className="admin-muted" role="status">Loading reports…</p>
+  const noun = isContact ? 'messages' : 'reports'
+  if (failed) content = <p className="admin-error" role="alert">Couldn’t load {noun}. Refresh the page to try again.</p>
+  else if (!reports) content = <p className="admin-muted" role="status">Loading {noun}…</p>
   else if (!reports.length) {
     content = (
       <EmptyState
         icon={ShieldCheck}
-        title={show === 'open' ? 'No open reports.' : 'No reports here.'}
+        title={show === 'open' ? (isContact ? 'No messages waiting.' : 'No open reports.') : `No ${noun} here.`}
         description={show === 'open' ? 'You’re all caught up.' : undefined}
       />
     )
@@ -321,9 +340,14 @@ function ReportsTab({ myId, onChanged }) {
   }
 
   return (
-    <section className="admin-section" aria-label="Reports">
-      <div className="admin-filters" role="group" aria-label="Show reports">
-        {REPORT_FILTERS.map((option) => (
+    <section className="admin-section" aria-label={isContact ? 'Contact messages' : 'Reports'}>
+      {isContact && (
+        <p className="admin-muted">
+          Messages sent from the Contact page. Your reply shows up for them there.
+        </p>
+      )}
+      <div className="admin-filters" role="group" aria-label={`Show ${noun}`}>
+        {(isContact ? CONTACT_FILTERS : REPORT_FILTERS).map((option) => (
           <button
             key={option.value}
             type="button"
@@ -513,11 +537,23 @@ function AdminPage({ myId }) {
     loadCounts()
   }, [loadCounts])
 
+  // After closing something: refresh the numbers and the nav's red dot.
+  const handleChanged = useCallback(() => {
+    loadCounts()
+    window.dispatchEvent(new Event(ADMIN_CHANGED_EVENT))
+  }, [loadCounts])
+
+  const tabs = [
+    { value: 'reports', label: 'Reports', waiting: counts?.openReports ?? 0 },
+    { value: 'contact', label: 'Contact messages', waiting: counts?.openMessages ?? 0 },
+    { value: 'accounts', label: 'Accounts', waiting: 0 },
+  ]
+
   return (
     <>
       <header className="admin__header">
         <h1 className="admin__title">Admin</h1>
-        <p className="admin-muted">Review reports, remove listings, and suspend accounts.</p>
+        <p className="admin-muted">Review reports, answer contact messages, and manage accounts.</p>
       </header>
 
       <dl className="admin-stats">
@@ -526,16 +562,17 @@ function AdminPage({ myId }) {
           <dd>{counts?.openReports ?? '–'}</dd>
         </div>
         <div className="admin-stats__item">
+          <dt>Messages waiting</dt>
+          <dd>{counts?.openMessages ?? '–'}</dd>
+        </div>
+        <div className="admin-stats__item">
           <dt>Suspended accounts</dt>
           <dd>{counts?.suspended ?? '–'}</dd>
         </div>
       </dl>
 
       <div className="admin-tabs" role="group" aria-label="Admin sections">
-        {[
-          { value: 'reports', label: 'Reports' },
-          { value: 'accounts', label: 'Accounts' },
-        ].map((option) => (
+        {tabs.map((option) => (
           <button
             key={option.value}
             type="button"
@@ -544,14 +581,22 @@ function AdminPage({ myId }) {
             onClick={() => setTab(option.value)}
           >
             {option.label}
+            {/* Red dot, like Messages, when something here needs a look. */}
+            {option.waiting > 0 && (
+              <>
+                <span className="admin-tab__dot" aria-hidden="true" />
+                <span className="visually-hidden">, {option.waiting} waiting</span>
+              </>
+            )}
           </button>
         ))}
       </div>
 
-      {tab === 'reports' ? (
-        <ReportsTab myId={myId} onChanged={loadCounts} />
+      {tab === 'accounts' ? (
+        <AccountsTab myId={myId} onChanged={handleChanged} />
       ) : (
-        <AccountsTab myId={myId} onChanged={loadCounts} />
+        // Keyed so switching between Reports and Contact starts fresh.
+        <ReportsTab key={tab} kind={tab} myId={myId} onChanged={handleChanged} />
       )}
     </>
   )

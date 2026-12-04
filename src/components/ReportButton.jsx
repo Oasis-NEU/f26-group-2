@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { Flag } from 'lucide-react'
 
 import { useAuth } from '../auth/AuthContext'
@@ -96,6 +97,11 @@ function ReportForm({ targetType, targetId, onSent }) {
       <Button type="submit" loading={sending} className="report-form__submit">
         {sending ? 'Sending…' : 'Send report'}
       </Button>
+
+      <p className="report-form__status-note">
+        You can check your report’s status, and any reply from our admins, on the{' '}
+        <Link to="/contact">Contact page</Link>.
+      </p>
     </form>
   )
 }
@@ -134,9 +140,15 @@ function ReportButton({ targetType, targetId, label, className = '' }) {
             </DialogDescription>
           </DialogHeader>
           {sent ? (
-            <Button className="report-form__submit" onClick={() => setOpen(false)}>
-              Done
-            </Button>
+            <>
+              <p className="report-form__status-note">
+                Follow its status on the <Link to="/contact">Contact page</Link>, under “Your messages and
+                reports”.
+              </p>
+              <Button className="report-form__submit" onClick={() => setOpen(false)}>
+                Done
+              </Button>
+            </>
           ) : (
             open && <ReportForm targetType={targetType} targetId={targetId} onSent={() => setSent(true)} />
           )}

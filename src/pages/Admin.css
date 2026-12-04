@@ -451,3 +451,34 @@
 .admin-badge--support {
   background: rgba(30, 122, 79, 0.2);
 }
+
+/* Red dot on a tab with something waiting (same look as the Messages dot). */
+.admin-tab {
+  position: relative;
+}
+
+.admin-tab__dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  vertical-align: 2px;
+}
+
+.admin-stats {
+  @media (min-width: 768px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.admin-tabs {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.admin-tab {
+  flex-shrink: 0;
+  white-space: nowrap;
+}

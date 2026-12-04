@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import { MessageCircle } from 'lucide-react'
 
 import { useAuth } from '../auth/AuthContext'
+import { useAdminAlerts } from '../hooks/useAdminAlerts'
 import { useMyAccount } from '../hooks/useMyAccount'
 import { useUnreadMessages } from '../hooks/useUnreadMessages'
 import { getUserInitials } from '../utils/initials'
@@ -27,6 +28,8 @@ function Nav({ variant = 'public' }) {
   const hasUnread = useUnreadMessages(variant === 'app' ? user?.id : null)
   const account = useMyAccount()
   const isAdmin = variant === 'app' && account?.role === 'admin'
+  // Open reports + unanswered contact messages, for the dot on "Admin".
+  const adminWaiting = useAdminAlerts(isAdmin)
 
   if (variant === 'app') {
     return (
@@ -37,8 +40,14 @@ function Nav({ variant = 'public' }) {
             <SearchBar size="compact" />
           </div>
           {isAdmin && (
-            <Link className="nav__link nav__link--hide-mobile" to="/admin">
+            <Link className="nav__link nav__link--hide-mobile nav__messages" to="/admin">
               Admin
+              {adminWaiting > 0 && (
+                <>
+                  <span className="nav__dot" aria-hidden="true" />
+                  <span className="visually-hidden">, {adminWaiting} to review</span>
+                </>
+              )}
             </Link>
           )}
           <Link className="nav__link nav__link--hide-mobile" to="/dashboard">

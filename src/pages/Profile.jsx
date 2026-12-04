@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router'
 import { useAuth } from '../auth/AuthContext'
 import Nav from '../components/Nav'
 import ReviewsSummary from '../components/ReviewsSummary'
+import { useAdminAlerts } from '../hooks/useAdminAlerts'
 import { useMyAccount } from '../hooks/useMyAccount'
 import {
   changePassword,
@@ -463,6 +464,7 @@ function Profile() {
   const navigate = useNavigate()
   const { user } = useAuth()
   const account = useMyAccount()
+  const adminWaiting = useAdminAlerts(account?.role === 'admin')
   const [profile, setProfile] = useState(null)
   const [loadError, setLoadError] = useState(false)
 
@@ -491,6 +493,7 @@ function Profile() {
               {account?.role === 'admin' && (
                 <Link className="profile__public-link profile__admin-link" to="/admin">
                   Open the admin page
+                  {adminWaiting > 0 && ` (${adminWaiting} to review)`}
                 </Link>
               )}
               {account?.status === 'suspended' && (

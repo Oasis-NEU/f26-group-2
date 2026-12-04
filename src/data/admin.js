@@ -22,7 +22,9 @@ function coverOf(listing) {
 }
 
 // Reports, newest first, each with what was reported. show: 'open' | 'closed' | 'all'.
-export async function fetchReports(show = 'open') {
+// kind: 'reports' (listings, accounts, messages) or 'contact' (Contact-page
+// messages, stored as target_type 'support').
+export async function fetchReports(show = 'open', kind = 'reports') {
   let request = supabase
     .from('reports')
     .select(
@@ -34,6 +36,7 @@ export async function fetchReports(show = 'open') {
     .limit(200)
   if (show === 'open') request = request.eq('status', 'open')
   if (show === 'closed') request = request.neq('status', 'open')
+  request = kind === 'contact' ? request.eq('target_type', 'support') : request.neq('target_type', 'support')
   const { data: reports, error } = await request
   if (error) throw readableError(error, 'Couldn’t load reports.')
 
@@ -84,15 +87,26 @@ export async function fetchReports(show = 'open') {
   })
 }
 
+// What's waiting: open reports, unanswered contact messages, suspended accounts.
 export async function fetchAdminCounts() {
-  const [openReports, suspended] = await Promise.all([
-    supabase.from('reports').select('id', { count: 'exact', head: true }).eq('status', 'open'),
+  const openOf = (filter) =>
+    filter(supabase.from('reports').select('id', { count: 'exact', head: true }).eq('status', 'open'))
+  const [openReports, openMessages, suspended] = await Promise.all([
+    openOf((request) => request.neq('target_type', 'support')),
+    openOf((request) => request.eq('target_type', 'support')),
     supabase.from('users').select('id', { count: 'exact', head: true }).eq('status', 'suspended'),
   ])
-  if (openReports.error) throw openReports.error
-  if (suspended.error) throw suspended.error
-  return { openReports: openReports.count ?? 0, suspended: suspended.count ?? 0 }
+  for (const result of [openReports, openMessages, suspended]) if (result.error) throw result.error
+  return {
+    openReports: openReports.count ?? 0,
+    openMessages: openMessages.count ?? 0,
+    suspended: suspended.count ?? 0,
+  }
 }
+
+// Fired on window after an admin closes something, so the nav's red dot on
+// "Admin" updates right away.
+export const ADMIN_CHANGED_EVENT = 'husky:admin-changed'
 
 // Close a report without acting on it.
 export async function dismissReport(reportId, note) {
