@@ -37,7 +37,11 @@ const PAYMENT_VALUES = {
 // The original error stays on `cause` for debugging.
 function readableError(error, verb = 'post') {
   const message = error?.message ?? ''
-  if (message.includes('listings a day')) return new Error(message, { cause: error })
+  // Database rules raise messages written for users (code P0001), such as the
+  // daily listing limit or the category field checks (KAN-38): show them as is.
+  if (error?.code === 'P0001' || message.includes('listings a day')) {
+    return new Error(message, { cause: error })
+  }
   // Rejected by the photo bucket's own limits (see the KAN-41 migration).
   if (/maximum allowed size|too large|payload/i.test(message)) {
     return new Error('One of your photos is over 5 MB. Remove it or pick a smaller one.', {
@@ -124,12 +128,15 @@ export async function createListing(listing) {
       title: listing.title,
       description: listing.description,
       category: CATEGORY_VALUES[listing.category],
-      condition: CONDITION_VALUES[listing.condition],
+      // Tickets have no condition (KAN-38).
+      condition: listing.condition ? CONDITION_VALUES[listing.condition] : null,
       price_cents: isFree ? null : listing.price_cents,
       is_free: isFree,
       open_to_trade: listing.payment_methods.includes('Open to trades'),
       payment_methods: listing.payment_methods.map((method) => PAYMENT_VALUES[method]),
       course_code: listing.course_code,
+      size: listing.size,
+      event_date: listing.event_date,
       campus_area: listing.pickup_spot,
     })
     .select('id')
@@ -175,7 +182,7 @@ export async function fetchListingForEdit(listingId) {
   const { data: row, error } = await supabase
     .from('listings')
     .select(
-      'id, seller_id, title, description, price_cents, is_free, category, condition, payment_methods, course_code, campus_area, listing_images(url, position), listing_tags(tags(name))',
+      'id, seller_id, title, description, price_cents, is_free, category, condition, payment_methods, course_code, size, event_date, campus_area, listing_images(url, position), listing_tags(tags(name))',
     )
     .eq('id', listingId)
     .maybeSingle()
@@ -195,6 +202,8 @@ export async function fetchListingForEdit(listingId) {
       // empty (or, for pickup, as an extra option) so the seller can re-pick.
       category: CATEGORY_LABELS[row.category] ?? '',
       courseCode: row.course_code ?? '',
+      size: row.size ?? '',
+      eventDate: row.event_date ?? '', // "YYYY-MM-DD", what a date input expects
       condition: CONDITION_LABELS[row.condition] ?? '',
       paymentMethods: row.payment_methods.map((method) => PAYMENT_LABELS[method]).filter(Boolean),
       pickupSpot: row.campus_area,
@@ -223,12 +232,15 @@ export async function updateListing(listingId, listing, photoItems) {
       title: listing.title,
       description: listing.description,
       category: CATEGORY_VALUES[listing.category],
-      condition: CONDITION_VALUES[listing.condition],
+      // Tickets have no condition (KAN-38).
+      condition: listing.condition ? CONDITION_VALUES[listing.condition] : null,
       price_cents: isFree ? null : listing.price_cents,
       is_free: isFree,
       open_to_trade: listing.payment_methods.includes('Open to trades'),
       payment_methods: listing.payment_methods.map((method) => PAYMENT_VALUES[method]),
       course_code: listing.course_code,
+      size: listing.size,
+      event_date: listing.event_date,
       campus_area: listing.pickup_spot,
     })
     .eq('id', listingId)

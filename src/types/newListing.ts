@@ -26,7 +26,12 @@ export interface NewListing {
   category: ListingCategory
   // Only set for Textbooks, normalized like "CS 2500". Otherwise null.
   course_code: string | null
-  condition: ListingCondition
+  // Only for Clothing, e.g. "M" or "US 9", at most 20 characters. Otherwise null.
+  size: string | null
+  // Required for Tickets, as "YYYY-MM-DD"; can't be in the past when set. Otherwise null.
+  event_date: string | null
+  // Required, except Tickets, which have no condition (null).
+  condition: ListingCondition | null
   // At least one.
   payment_methods: PaymentMethod[]
   pickup_spot: PickupSpot
