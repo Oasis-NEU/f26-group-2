@@ -27,12 +27,24 @@ const PRICE_PATTERN = /^\d{1,6}(\.\d{1,2})?$/
 // Subject letters plus a 4-digit course number, e.g. "CS 2500" or "math1341".
 const COURSE_CODE_PATTERN = /^([a-z]{2,4})\s*(\d{4})$/i
 
+// KAN-38: clothing size is free text (shoe and pant sizes vary), with common
+// sizes suggested. The database allows up to 20 characters.
+const MAX_SIZE_LENGTH = 20
+const SIZE_SUGGESTIONS = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'One size']
+
+// Today's date as "YYYY-MM-DD" in the user's time zone, the format a date input uses.
+function localToday() {
+  return new Date().toLocaleDateString('en-CA')
+}
+
 const EMPTY_FORM = {
   title: '',
   description: '',
   price: '',
   category: '',
   courseCode: '',
+  size: '',
+  eventDate: '',
   condition: '',
   paymentMethods: [],
   pickupSpot: '',
@@ -47,6 +59,8 @@ const FIELD_IDS = {
   price: 'sell-price',
   category: 'sell-category',
   courseCode: 'sell-course-code',
+  size: 'sell-size',
+  eventDate: 'sell-event-date',
   condition: 'sell-condition-0',
   paymentMethods: 'sell-payment-0',
   pickupSpot: 'sell-pickup',
@@ -76,7 +90,9 @@ function priceToCents(price) {
   return Number(dollars) * 100 + Number(cents.padEnd(2, '0'))
 }
 
-function validate(form) {
+// `originalEventDate` is the saved date when editing: an old ticket listing can
+// keep a date that has since passed, but a new or changed date can't be past.
+function validate(form, originalEventDate = '') {
   const errors = {}
 
   const title = form.title.trim()
@@ -103,7 +119,18 @@ function validate(form) {
     errors.courseCode = 'Use a course code like CS 2500.'
   }
 
-  if (!form.condition) errors.condition = 'Choose a condition.'
+  if (form.category === 'Clothing' && form.size.trim().length > MAX_SIZE_LENGTH) {
+    errors.size = `Keep the size to ${MAX_SIZE_LENGTH} characters.`
+  }
+
+  if (form.category === 'Tickets') {
+    if (!form.eventDate) errors.eventDate = 'Add the date of the event.'
+    else if (form.eventDate !== originalEventDate && form.eventDate < localToday()) {
+      errors.eventDate = 'The event date can’t be in the past.'
+    }
+  }
+
+  if (form.category !== 'Tickets' && !form.condition) errors.condition = 'Choose a condition.'
   if (!form.paymentMethods.length) errors.paymentMethods = 'Pick at least one payment method.'
   else if (form.pickupSpot === ONLINE_PICKUP && form.paymentMethods.includes('Cash')) {
     errors.paymentMethods = 'Cash needs a meetup. Uncheck it, or choose a spot on campus.'
@@ -125,7 +152,10 @@ function buildListing(form, photos) {
     category: form.category,
     course_code:
       form.category === 'Textbooks' && course ? `${course[1].toUpperCase()} ${course[2]}` : null,
-    condition: form.condition,
+    // Only kept for the category they belong to, so switching category clears them.
+    size: form.category === 'Clothing' ? form.size.trim().replace(/\s+/g, ' ') || null : null,
+    event_date: form.category === 'Tickets' ? form.eventDate || null : null,
+    condition: form.category === 'Tickets' ? null : form.condition,
     payment_methods: SELL_PAYMENT_METHODS.filter((method) => form.paymentMethods.includes(method)),
     pickup_spot: form.pickupSpot,
     tags: form.tags,
@@ -170,6 +200,8 @@ function Sell() {
   const [submitted, setSubmitted] = useState(false)
 
   const nextPhotoId = useRef(0)
+  // Edit mode: the event date the listing was saved with (see validate()).
+  const originalEventDate = useRef('')
   const photoInputRef = useRef(null)
   const tagInputRef = useRef(null)
   const doneHeadingRef = useRef(null)
@@ -196,6 +228,7 @@ function Sell() {
           setLoadState('missing')
           return
         }
+        originalEventDate.current = listing.form.eventDate ?? ''
         setForm({ ...EMPTY_FORM, ...listing.form })
         setPhotos(listing.photos.map((photo) => ({ id: nextPhotoId.current++, url: photo.url })))
         setLoadState('ready')
@@ -300,7 +333,7 @@ function Sell() {
     event.preventDefault()
     if (submitting) return
 
-    const nextErrors = validate(form)
+    const nextErrors = validate(form, originalEventDate.current)
     // Every listing needs at least one photo (the cover on Browse).
     if (!photos.length) nextErrors.photos = 'Add at least one photo of the item.'
     setErrors(nextErrors)
@@ -611,28 +644,87 @@ function Sell() {
               </div>
             )}
 
-            <fieldset className="field" aria-describedby={describedBy(errors.condition && errorId('condition'))}>
-              <legend className="field__label">
-                Condition <Required />
-                <span className="visually-hidden"> (required)</span>
-              </legend>
-              <div className="option-row">
-                {SELL_CONDITIONS.map((condition, index) => (
-                  <label key={condition} className="option-pill">
-                    <input
-                      id={`sell-condition-${index}`}
-                      type="radio"
-                      name="condition"
-                      value={condition}
-                      checked={form.condition === condition}
-                      onChange={() => update('condition', condition)}
-                    />
-                    {condition}
-                  </label>
-                ))}
+            {form.category === 'Clothing' && (
+              <div className="field">
+                <label className="field__label" htmlFor="sell-size">
+                  Size <span className="field__optional">optional</span>
+                </label>
+                <input
+                  id="sell-size"
+                  className="text-input"
+                  type="text"
+                  list="sell-size-suggestions"
+                  placeholder="e.g. M, US 9, W32 L30"
+                  maxLength={MAX_SIZE_LENGTH}
+                  autoComplete="off"
+                  aria-invalid={Boolean(errors.size)}
+                  aria-describedby={describedBy('sell-size-hint', errors.size && errorId('size'))}
+                  value={form.size}
+                  onChange={(event) => update('size', event.target.value)}
+                />
+                <datalist id="sell-size-suggestions">
+                  {SIZE_SUGGESTIONS.map((size) => (
+                    <option key={size} value={size} />
+                  ))}
+                </datalist>
+                <p className="field__hint" id="sell-size-hint">
+                  Pick a common size or type your own, like a shoe or pant size.
+                </p>
+                <FieldError field="size" message={errors.size} />
               </div>
-              <FieldError field="condition" message={errors.condition} />
-            </fieldset>
+            )}
+
+            {form.category === 'Tickets' && (
+              <div className="field">
+                <label className="field__label" htmlFor="sell-event-date">
+                  Event date <Required />
+                </label>
+                <input
+                  id="sell-event-date"
+                  className="text-input"
+                  type="date"
+                  min={localToday()}
+                  required
+                  aria-invalid={Boolean(errors.eventDate)}
+                  aria-describedby={describedBy(
+                    'sell-event-date-hint',
+                    errors.eventDate && errorId('eventDate'),
+                  )}
+                  value={form.eventDate}
+                  onChange={(event) => update('eventDate', event.target.value)}
+                />
+                <p className="field__hint" id="sell-event-date-hint">
+                  The day of the game, concert or show, so buyers know when it is.
+                </p>
+                <FieldError field="eventDate" message={errors.eventDate} />
+              </div>
+            )}
+
+            {/* Tickets have no condition, so the question is skipped for them. */}
+            {form.category !== 'Tickets' && (
+              <fieldset className="field" aria-describedby={describedBy(errors.condition && errorId('condition'))}>
+                <legend className="field__label">
+                  Condition <Required />
+                  <span className="visually-hidden"> (required)</span>
+                </legend>
+                <div className="option-row">
+                  {SELL_CONDITIONS.map((condition, index) => (
+                    <label key={condition} className="option-pill">
+                      <input
+                        id={`sell-condition-${index}`}
+                        type="radio"
+                        name="condition"
+                        value={condition}
+                        checked={form.condition === condition}
+                        onChange={() => update('condition', condition)}
+                      />
+                      {condition}
+                    </label>
+                  ))}
+                </div>
+                <FieldError field="condition" message={errors.condition} />
+              </fieldset>
+            )}
 
             <div className="field">
               <label className="field__label" htmlFor="sell-tags">

@@ -244,9 +244,10 @@ function ListingView({ listing, isOwner }) {
             {listing.title}
           </h1>
           <ul className="detail__pills" aria-label="Item details">
-            <li className="pill">{listing.condition}</li>
+            {listing.condition && <li className="pill">{listing.condition}</li>}
             <li className="pill">{listing.category}</li>
             {listing.course_code && <li className="pill">{listing.course_code}</li>}
+            {listing.size && <li className="pill">Size {listing.size}</li>}
           </ul>
 
           {/* Each tag opens Browse showing everything with that tag. */}
@@ -263,6 +264,14 @@ function ListingView({ listing, isOwner }) {
           )}
 
           <dl className="detail__facts">
+            {listing.event_label && (
+              <div>
+                <dt>Event date</dt>
+                <dd>
+                  <time dateTime={listing.event_date}>{listing.event_label}</time>
+                </dd>
+              </div>
+            )}
             <div>
               <dt>{listing.pickup_spot === ONLINE_PICKUP ? 'Delivery' : 'Pickup spot'}</dt>
               <dd>{listing.pickup_spot}</dd>

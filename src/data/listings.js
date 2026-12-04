@@ -117,6 +117,19 @@ function formatPrice(row) {
   return `$${(row.price_cents / 100).toLocaleString('en-US', { maximumFractionDigits: 2 })}`
 }
 
+// "2026-12-13" → "Sat, Dec 13, 2026". Built from the parts so the date isn't
+// shifted a day by time zones (new Date("2026-12-13") means midnight UTC).
+function formatEventDate(value) {
+  if (!value) return null
+  const [year, month, day] = value.split('-').map(Number)
+  return new Date(year, month - 1, day).toLocaleDateString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  })
+}
+
 // Shapes a database row for the listing detail page.
 function toDetail(row) {
   const images = [...row.listing_images].sort((a, b) => a.position - b.position)
@@ -132,6 +145,9 @@ function toDetail(row) {
     category: CATEGORY_LABELS[row.category],
     condition: CONDITION_LABELS[row.condition],
     course_code: row.course_code,
+    size: row.size,
+    event_date: row.event_date,
+    event_label: formatEventDate(row.event_date),
     tags: (row.listing_tags ?? []).map((link) => link.tags?.name).filter(Boolean).sort(),
     pickup_spot: row.campus_area,
     posted_ago: timeAgo(row.created_at),
@@ -169,7 +185,7 @@ export async function fetchListing(id) {
     .from('listings')
     .select(
       `id, seller_id, status, title, description, price_cents, is_free, category, condition,
-       payment_methods, open_to_trade, course_code, campus_area, created_at,
+       payment_methods, open_to_trade, course_code, size, event_date, campus_area, created_at,
        listing_images(url, position, alt_text),
        listing_tags(tags(name)),
        seller:users!listings_seller_id_fkey(display_name, avatar_url, affiliation, grad_year, created_at)`,
