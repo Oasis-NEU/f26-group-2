@@ -213,3 +213,8 @@
   font-size: 15px;
   color: var(--text-muted);
 }
+
+/* Leave a little room above the section when jumping to it. */
+.how {
+  scroll-margin-top: 16px;
+}

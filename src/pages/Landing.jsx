@@ -5,6 +5,7 @@ import ListingCard from '../components/ListingCard'
 import ListingSlideshow from '../components/ListingSlideshow'
 import Nav from '../components/Nav'
 import SearchBar from '../components/SearchBar'
+import { useScrollToHash } from '../hooks/useScrollToHash'
 import { fetchListings } from '../data/listings'
 import './Landing.css'
 
@@ -35,6 +36,9 @@ function Landing() {
   const [listings, setListings] = useState([])
   // 'loading' | 'ready' | 'error'
   const [loadState, setLoadState] = useState('loading')
+  // "How it works" in the nav links to /#how-it-works. Re-scroll once the
+  // listings above it have loaded and pushed it down.
+  useScrollToHash(loadState)
 
   useEffect(() => {
     let ignore = false

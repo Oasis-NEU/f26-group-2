@@ -83,9 +83,10 @@ function Nav({ variant = 'public' }) {
           <Link className="nav__link" to="/browse">
             Browse
           </Link>
-          <a className="nav__link" href="#how-it-works">
+          {/* The section lives on the home page, so link there from any page. */}
+          <Link className="nav__link" to="/#how-it-works">
             How it works
-          </a>
+          </Link>
         </nav>
         <Link className="btn btn--secondary" to="/login">
           Log in
