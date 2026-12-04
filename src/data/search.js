@@ -115,6 +115,79 @@ export function matchingSellers(listings, words) {
   return [...byId.values()].sort((a, b) => b.count - a.count)
 }
 
+// "Did you mean …?" — typo tolerance for searches that find nothing.
+
+// How many typos a search of this length may have and still get a suggestion.
+// Short words get fewer, or "car" would suggest "cat".
+export function maxTypos(length) {
+  if (length <= 2) return 0
+  if (length <= 5) return 1
+  if (length <= 10) return 2
+  return 3
+}
+
+// Typos between two strings: letters added, removed, changed, or swapped with
+// the next one ("lmap" → "lamp" is one). Stops early once past `limit`.
+export function typoDistance(a, b, limit = Infinity) {
+  if (Math.abs(a.length - b.length) > limit) return limit + 1
+  let before = null
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j)
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i]
+    let rowMin = i
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1
+      let value = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + cost)
+      if (before && i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+        value = Math.min(value, before[j - 2] + 1)
+      }
+      row.push(value)
+      rowMin = Math.min(rowMin, value)
+    }
+    if (rowMin > limit) return limit + 1
+    before = prev
+    prev = row
+  }
+  return prev[b.length]
+}
+
+// The closest tag or listing title to what was typed, if it's only a few typos
+// away. A listing title matches when any run of its words (as many as were
+// typed) is close, so "calculs" finds "Calculus: Early Transcendentals".
+// Returns { kind: 'tag' | 'listing', value, typos } or null.
+export function suggestCorrection(listings, query) {
+  const typed = normalize(query)
+  const limit = maxTypos(typed.replace(/ /g, '').length)
+  if (!limit) return null
+  const count = typed.split(' ').length
+
+  let best = null
+  function consider(kind, value, text) {
+    const typos = typoDistance(typed, text, limit)
+    if (typos === 0 || typos > limit) return
+    // Fewest typos wins; on a tie, tags beat listings, then shorter names.
+    if (
+      !best ||
+      typos < best.typos ||
+      (typos === best.typos && kind === 'tag' && best.kind !== 'tag') ||
+      (typos === best.typos && kind === best.kind && value.length < best.value.length)
+    ) {
+      best = { kind, value, typos }
+    }
+  }
+
+  const tags = new Set(listings.flatMap((listing) => listing.tags ?? []))
+  for (const tag of tags) consider('tag', tag, normalize(tag))
+
+  for (const listing of listings) {
+    const words = normalize(listing.title).split(' ').filter(Boolean)
+    for (let start = 0; start + count <= words.length; start++) {
+      consider('listing', listing.title, words.slice(start, start + count).join(' '))
+    }
+  }
+  return best
+}
+
 // The most used tags across these listings, most common first.
 export function popularTags(listings, limit = 12) {
   const counts = new Map()
