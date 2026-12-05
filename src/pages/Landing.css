@@ -218,3 +218,20 @@
 .how {
   scroll-margin-top: 16px;
 }
+
+/* KAN-57 intro video (src/components/IntroVideo.jsx).
+   While it plays, the page waits underneath, hidden (so the browser isn't
+   re-blurring the moving slideshow every frame) and already blurred like the
+   video's last frames. At the hand-off it appears and sharpens while the video
+   fades, so the two blurs meet. The duration comes from IntroVideo. */
+.landing--playing {
+  visibility: hidden;
+  filter: blur(14px) brightness(0.35);
+}
+
+.landing--revealing {
+  visibility: visible;
+  filter: blur(0) brightness(1);
+  transition-property: filter;
+  transition-timing-function: ease-out;
+}
