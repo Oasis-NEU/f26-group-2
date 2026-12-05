@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 
+import IntroVideo from '../components/IntroVideo'
 import ListingCard from '../components/ListingCard'
 import ListingSlideshow from '../components/ListingSlideshow'
 import Nav from '../components/Nav'
 import SearchBar from '../components/SearchBar'
 import { useScrollToHash } from '../hooks/useScrollToHash'
 import { fetchListings } from '../data/listings'
+import { shouldShowIntro } from '../utils/intro'
 import './Landing.css'
 
 // "Recently listed" is one row: 4 cards are rendered and Landing.css hides the
@@ -32,6 +34,10 @@ const STEPS = [
 ]
 
 function Landing() {
+  // KAN-57 intro video on a first visit: 'playing' (page blurred underneath),
+  // then 'revealing' (page sharpens while the video fades), then 'off'.
+  const [intro, setIntro] = useState(() => (shouldShowIntro() ? 'playing' : 'off'))
+  const [revealMs, setRevealMs] = useState(0)
   // Newest active listings, shared by the slideshow and "Recently listed".
   const [listings, setListings] = useState([])
   // 'loading' | 'ready' | 'error'
@@ -76,6 +82,20 @@ function Landing() {
 
   return (
     <>
+      {intro !== 'off' && (
+        <IntroVideo
+          onLeave={(ms) => {
+            setRevealMs(ms)
+            setIntro('revealing')
+          }}
+          onDone={() => setIntro('off')}
+        />
+      )}
+
+      <div
+        className={intro === 'off' ? undefined : `landing--intro landing--${intro}`}
+        style={intro === 'revealing' ? { transitionDuration: `${revealMs}ms` } : undefined}
+      >
       <Nav variant="public" />
 
       <main>
@@ -152,6 +172,7 @@ function Landing() {
           </div>
         </section>
       </main>
+      </div>
     </>
   )
 }

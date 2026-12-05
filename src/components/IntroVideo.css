@@ -1,0 +1,63 @@
+/* KAN-57: full-screen intro over the landing page (see IntroVideo.jsx). */
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  /* The video's background as it decodes (measured from the encoded file), so
+     the letterbox bars on tall screens blend into it with no visible edge. */
+  background: #080808;
+  opacity: 1;
+  transition-property: opacity;
+  transition-timing-function: ease-out;
+}
+
+.intro--leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.intro__video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* On tall screens (phones held upright), show the whole 16:9 frame instead of
+   cropping it to a thin slice. */
+@media (max-aspect-ratio: 4/3) {
+  .intro__video {
+    object-fit: contain;
+  }
+}
+
+.intro__skip {
+  position: absolute;
+  right: max(16px, env(safe-area-inset-right, 0px));
+  bottom: max(20px, env(safe-area-inset-bottom, 0px));
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: var(--radius-btn);
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font: 600 15px var(--sans);
+  cursor: pointer;
+}
+
+.intro__skip:hover {
+  background: rgba(0, 0, 0, 0.75);
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+.intro__skip:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+@media (min-width: 768px) {
+  .intro__skip {
+    right: 32px;
+    bottom: 32px;
+  }
+}
