@@ -307,3 +307,18 @@
   justify-content: space-between;
   gap: 8px;
 }
+
+/* Report and Block, next to the other person's rating (KAN-59). */
+.chat__person-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* In place of the message box when either person has blocked the other. */
+.chat__blocked {
+  align-items: flex-start;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}

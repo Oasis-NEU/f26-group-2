@@ -166,6 +166,9 @@
   }
 }
 
-.user-card__report {
-  align-self: flex-start;
+/* Report and Block (KAN-59). */
+.user-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
