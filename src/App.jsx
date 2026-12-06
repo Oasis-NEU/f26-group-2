@@ -15,6 +15,7 @@ import Login from './pages/Login'
 import Logout from './pages/Logout'
 import Profile from './pages/Profile'
 import ResetPassword from './pages/ResetPassword'
+import Saved from './pages/Saved'
 import Sell from './pages/Sell'
 import Signup from './pages/Signup'
 import Terms from './pages/Terms'
@@ -93,6 +94,15 @@ function App() {
           element={
             <RequireAuth>
               <Dashboard />
+            </RequireAuth>
+          }
+        />
+        {/* Listings saved with the heart (KAN-58). */}
+        <Route
+          path="/saved"
+          element={
+            <RequireAuth>
+              <Saved />
             </RequireAuth>
           }
         />

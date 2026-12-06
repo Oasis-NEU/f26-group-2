@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { MessageCircle } from 'lucide-react'
+import { Heart, MessageCircle } from 'lucide-react'
 
 import { useAuth } from '../auth/AuthContext'
 import { useAdminAlerts } from '../hooks/useAdminAlerts'
@@ -62,6 +62,9 @@ function Nav({ variant = 'public' }) {
               </>
             )}
           </Link>
+          <Link className="nav__link nav__link--hide-mobile" to="/saved">
+            Saved
+          </Link>
           <Link className="nav__link nav__link--hide-mobile nav__messages" to="/messages">
             Messages
             {hasUnread && (
@@ -71,7 +74,10 @@ function Nav({ variant = 'public' }) {
               </>
             )}
           </Link>
-          {/* Phones get an icon instead of the text link. */}
+          {/* Phones get icons instead of the Saved and Messages text links. */}
+          <Link className="nav__icon-link" to="/saved" aria-label="Saved listings">
+            <Heart size={22} aria-hidden="true" />
+          </Link>
           <Link
             className="nav__icon-link"
             to="/messages"
