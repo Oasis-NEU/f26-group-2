@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router'
 import { BadgeCheck, PackageOpen } from 'lucide-react'
 
 import { useAuth } from '../auth/AuthContext'
+import BlockButton from '../components/BlockButton'
 import EmptyState from '../components/EmptyState'
 import ListingCard from '../components/ListingCard'
 import Nav from '../components/Nav'
@@ -10,6 +11,7 @@ import ReportButton from '../components/ReportButton'
 import ReviewsSummary from '../components/ReviewsSummary'
 import { fetchSellerListings } from '../data/listings'
 import { fetchPublicProfile } from '../data/profile'
+import { useBlock } from '../hooks/useBlock'
 import { getInitials } from '../utils/initials'
 import './UserProfile.css'
 
@@ -23,6 +25,8 @@ function ProfileView({ id }) {
   const { user } = useAuth()
   // status: 'loading' | 'ready' | 'not-found' | 'error'
   const [page, setPage] = useState({ status: 'loading', profile: null, listings: [] })
+  // Whether you've blocked this person (KAN-59). Not asked on your own profile.
+  const [blocked, setBlocked] = useBlock(page.profile && page.profile.id !== user.id ? page.profile.id : null)
 
   useEffect(() => {
     let ignore = false
@@ -103,13 +107,22 @@ function ProfileView({ id }) {
             <p className="user-page__warning">This account is suspended, so it can’t buy, sell, or message.</p>
           )}
 
+          {blocked && (
+            <p className="user-page__warning">
+              You blocked {profile.display_name}. Neither of you can message the other.
+            </p>
+          )}
+
           {!isMe && (
-            <ReportButton
-              targetType="user"
-              targetId={profile.id}
-              label={`Report ${profile.display_name}`}
-              className="user-card__report"
-            />
+            <div className="user-card__actions">
+              <ReportButton targetType="user" targetId={profile.id} label={`Report ${profile.display_name}`} />
+              <BlockButton
+                otherId={profile.id}
+                name={profile.display_name}
+                blocked={blocked}
+                onChange={setBlocked}
+              />
+            </div>
           )}
 
           {isMe && (

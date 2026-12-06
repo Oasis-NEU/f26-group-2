@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 
+import { toast } from 'sonner'
+
 import { useAuth } from '../auth/AuthContext'
 import Nav from '../components/Nav'
 import ReviewsSummary from '../components/ReviewsSummary'
+import { fetchBlockedPeople, unblockUser } from '../data/blocks'
 import { useAdminAlerts } from '../hooks/useAdminAlerts'
 import { useMyAccount } from '../hooks/useMyAccount'
 import {
@@ -327,6 +330,92 @@ function SavedLink() {
   )
 }
 
+// ── Blocked people ──────────────────────────────────────────────────────────
+
+// Everyone you've blocked (KAN-59), with Unblock.
+function BlockedPeople({ userId }) {
+  // null while loading; 'error' if it failed.
+  const [people, setPeople] = useState(null)
+  const [busyId, setBusyId] = useState(null)
+
+  useEffect(() => {
+    let ignore = false
+    fetchBlockedPeople(userId)
+      .then((found) => !ignore && setPeople(found))
+      .catch((error) => {
+        console.error(error)
+        if (!ignore) setPeople('error')
+      })
+    return () => {
+      ignore = true
+    }
+  }, [userId])
+
+  async function handleUnblock(person) {
+    setBusyId(person.id)
+    try {
+      await unblockUser(userId, person.id)
+      setPeople((current) => current.filter((other) => other.id !== person.id))
+      toast(`You unblocked ${person.name}.`)
+    } catch (error) {
+      console.error(error.cause ?? error)
+      toast.error(error.message)
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  let content
+  if (people === null) {
+    content = <p className="field__hint">Loading…</p>
+  } else if (people === 'error') {
+    content = <p className="field__error">Couldn’t load the people you’ve blocked. Refresh to try again.</p>
+  } else if (!people.length) {
+    content = <p className="field__hint">You haven’t blocked anyone.</p>
+  } else {
+    content = (
+      <ul className="profile__blocked" aria-label="Blocked people">
+        {people.map((person) => (
+          <li key={person.id} className="profile__blocked-row">
+            <Link className="profile__blocked-person" to={`/users/${person.id}`}>
+              <span className="profile__blocked-avatar" aria-hidden="true">
+                {person.avatar_url ? <img src={person.avatar_url} alt="" /> : getInitials(person.name)}
+              </span>
+              {person.name}
+            </Link>
+            <button
+              className="btn btn--secondary"
+              type="button"
+              disabled={busyId === person.id}
+              onClick={() => handleUnblock(person)}
+              aria-label={`Unblock ${person.name}`}
+            >
+              Unblock
+            </button>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+
+  return (
+    <section className="sell__card" aria-labelledby="profile-blocked-heading">
+      <div className="profile__section-head">
+        <div>
+          <h2 className="sell__section-title" id="profile-blocked-heading">
+            Blocked people
+          </h2>
+          <p className="field__hint profile__section-hint">
+            You and people you’ve blocked can’t message each other or send trade offers. They aren’t
+            told.
+          </p>
+        </div>
+      </div>
+      {content}
+    </section>
+  )
+}
+
 // ── Password ────────────────────────────────────────────────────────────────
 
 function PasswordForm() {
@@ -540,6 +629,7 @@ function Profile() {
               <YourRatings userId={user.id} />
               <ListingsLink />
               <SavedLink />
+              <BlockedPeople userId={user.id} />
               <PasswordForm />
               <DeleteAccount userId={user.id} avatarUrl={profile.avatar_url} />
             </>

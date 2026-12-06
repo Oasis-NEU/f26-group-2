@@ -64,6 +64,8 @@ Built by Oasis group 2 (Fall 2026). Student project, not an official Northeaster
 - Mark a listing sold to a buyer; buyer and seller then rate each other.
 - Public profiles with ratings, reviews and active listings.
 - Report a listing, message or user.
+- Block someone from a conversation or their profile; neither side can message or send trade
+  offers until it's lifted (unblock from Profile).
 - Admin dashboard to review reports, remove listings, and suspend or restore accounts.
 - Seller dashboard with every listing, its status, and sales totals.
 

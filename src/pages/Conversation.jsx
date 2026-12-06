@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { Send } from 'lucide-react'
 
 import { useAuth } from '../auth/AuthContext'
+import BlockButton from '../components/BlockButton'
 import Nav from '../components/Nav'
 import TradeOfferCard from '../components/TradeOfferCard'
 import ReportButton from '../components/ReportButton'
@@ -20,7 +21,9 @@ import {
   startConversation,
   toDate,
 } from '../data/messages'
+import { isBlockedError } from '../data/blocks'
 import { DEFAULT_DECLINE_BODY } from '../data/tradeOffers'
+import { useBlock } from '../hooks/useBlock'
 import { getInitials } from '../utils/initials'
 import './Conversation.css'
 
@@ -69,6 +72,8 @@ function Chat({ conversationId, listingId }) {
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
   const [sendError, setSendError] = useState('')
+  // The other person blocked you: the database refused your message (KAN-59).
+  const [blockedByThem, setBlockedByThem] = useState(false)
   const [announcement, setAnnouncement] = useState('')
 
   const inputRef = useRef(null)
@@ -79,6 +84,8 @@ function Chat({ conversationId, listingId }) {
   const { conversation, messages } = page
   const otherName = conversation?.other_name ?? ''
   const ready = page.status === 'ready'
+  // You blocked them. New conversations only know the seller's id.
+  const [iBlocked, setIBlocked] = useBlock(conversation?.other_id ?? conversation?.seller_id)
 
   // Load the conversation, or for a buyer's first message, the listing.
   useEffect(() => {
@@ -183,7 +190,9 @@ function Chat({ conversationId, listingId }) {
     }
   }, [messages, user.id])
 
-  const canSend = ready && (!isNew || conversation.listing.status === 'active')
+  const listingOpen = ready && (!isNew || conversation.listing.status === 'active')
+  const blocked = iBlocked === true || blockedByThem
+  const canSend = listingOpen && !blocked
 
   // Each trade offer's latest state. Every message about an offer carries the
   // offer as it was when loaded, so the newest one wins.
@@ -231,7 +240,8 @@ function Chat({ conversationId, listingId }) {
       setDraft('')
     } catch (error) {
       console.error(error.cause ?? error)
-      setSendError(error.message)
+      if (isBlockedError(error)) setBlockedByThem(true)
+      else setSendError(error.message)
     } finally {
       setSending(false)
       inputRef.current?.focus()
@@ -308,7 +318,18 @@ function Chat({ conversationId, listingId }) {
             <div className="chat__person-row">
               <PersonRating userId={conversation.other_id} as={conversation.role === 'buyer' ? 'seller' : 'buyer'} />
               {!isNew && (
-                <ReportButton targetType="user" targetId={conversation.other_id} label={`Report ${otherName}`} />
+                <div className="chat__person-actions">
+                  <ReportButton targetType="user" targetId={conversation.other_id} label={`Report ${otherName}`} />
+                  {/* Once blocked, Unblock lives in the note by the message box. */}
+                  {iBlocked === false && (
+                    <BlockButton
+                      otherId={conversation.other_id}
+                      name={otherName}
+                      blocked={iBlocked}
+                      onChange={setIBlocked}
+                    />
+                  )}
+                </div>
               )}
             </div>
           )}
@@ -384,72 +405,93 @@ function Chat({ conversationId, listingId }) {
           </ol>
         ) : (
           <p className="chat__muted chat__empty">
-            {canSend
-              ? `Send ${otherName} a message about this listing.`
-              : 'This listing is no longer available, so you can’t start a new conversation about it.'}
+            {!listingOpen
+              ? 'This listing is no longer available, so you can’t start a new conversation about it.'
+              : blocked
+                ? 'No messages yet.'
+                : `Send ${otherName} a message about this listing.`}
           </p>
         )}
         <div ref={bottomRef} />
 
-        <form className="chat__composer" onSubmit={handleSubmit}>
-          {isNew && canSend && !draft && (
-            <button
-              className="chip chat__starter"
-              type="button"
-              onClick={() => {
-                setDraft(STARTER)
-                inputRef.current?.focus()
-              }}
-            >
-              {STARTER}
-            </button>
-          )}
-          <label className="chat__label" htmlFor="chat-input">
-            Message {otherName}
-          </label>
-          <div className="chat__input-row">
-            <textarea
-              id="chat-input"
-              ref={inputRef}
-              className="text-input chat__input"
-              rows={1}
-              maxLength={MAX_MESSAGE_LENGTH}
-              placeholder="Write a message…"
-              disabled={!canSend}
-              aria-describedby={describedBy || undefined}
-              value={draft}
-              onChange={(event) => {
-                setDraft(event.target.value)
-                if (sendError) setSendError('')
-              }}
-              onKeyDown={handleKeyDown}
+        {iBlocked === true ? (
+          <div className="chat__composer chat__blocked">
+            <p>
+              You blocked {otherName}. Neither of you can send messages or trade offers. Past messages
+              stay here.
+            </p>
+            <BlockButton
+              otherId={conversation.other_id ?? conversation.seller_id}
+              name={otherName}
+              blocked={iBlocked}
+              onChange={setIBlocked}
             />
-            <button
-              className="btn btn--primary chat__send"
-              type="submit"
-              disabled={sending || !draft.trim() || !canSend}
-            >
-              <Send size={18} aria-hidden="true" />
-              <span>{sending ? 'Sending…' : 'Send'}</span>
-            </button>
           </div>
-          {draft.length > COUNTER_FROM && (
-            <p className="chat__count" id="chat-count">
-              {draft.length}/{MAX_MESSAGE_LENGTH}
-            </p>
-          )}
-          {sendError && (
-            <p className="chat__error" id="chat-error" role="alert">
-              {sendError}
-            </p>
-          )}
-          {isNew && (
-            <p className="chat__hint" id="chat-hint">
-              Meet in a public spot on campus, never share your address, and don’t pay before you’ve
-              seen the item.
-            </p>
-          )}
-        </form>
+        ) : blockedByThem ? (
+          <div className="chat__composer chat__blocked" role="status">
+            <p>You can’t message {otherName} right now.</p>
+          </div>
+        ) : (
+          <form className="chat__composer" onSubmit={handleSubmit}>
+            {isNew && canSend && !draft && (
+              <button
+                className="chip chat__starter"
+                type="button"
+                onClick={() => {
+                  setDraft(STARTER)
+                  inputRef.current?.focus()
+                }}
+              >
+                {STARTER}
+              </button>
+            )}
+            <label className="chat__label" htmlFor="chat-input">
+              Message {otherName}
+            </label>
+            <div className="chat__input-row">
+              <textarea
+                id="chat-input"
+                ref={inputRef}
+                className="text-input chat__input"
+                rows={1}
+                maxLength={MAX_MESSAGE_LENGTH}
+                placeholder="Write a message…"
+                disabled={!canSend}
+                aria-describedby={describedBy || undefined}
+                value={draft}
+                onChange={(event) => {
+                  setDraft(event.target.value)
+                  if (sendError) setSendError('')
+                }}
+                onKeyDown={handleKeyDown}
+              />
+              <button
+                className="btn btn--primary chat__send"
+                type="submit"
+                disabled={sending || !draft.trim() || !canSend}
+              >
+                <Send size={18} aria-hidden="true" />
+                <span>{sending ? 'Sending…' : 'Send'}</span>
+              </button>
+            </div>
+            {draft.length > COUNTER_FROM && (
+              <p className="chat__count" id="chat-count">
+                {draft.length}/{MAX_MESSAGE_LENGTH}
+              </p>
+            )}
+            {sendError && (
+              <p className="chat__error" id="chat-error" role="alert">
+                {sendError}
+              </p>
+            )}
+            {isNew && (
+              <p className="chat__hint" id="chat-hint">
+                Meet in a public spot on campus, never share your address, and don’t pay before you’ve
+                seen the item.
+              </p>
+            )}
+          </form>
+        )}
 
         {/* Reads new incoming messages aloud for screen reader users. */}
         <p className="visually-hidden" role="status" aria-live="polite">
