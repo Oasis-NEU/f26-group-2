@@ -23,7 +23,8 @@ test.describe('sign up and log in', () => {
     const context = await browser.newContext()
     const fresh = await context.newPage()
     await logIn(fresh, { email, password: PASSWORD })
-    await expect(fresh.getByRole('link', { name: 'Your profile' })).toBeVisible()
+    // Logged in: the nav shows the account menu (avatar).
+    await expect(fresh.getByRole('button', { name: /^Account menu for / })).toBeVisible()
     await context.close()
   })
 
