@@ -13,6 +13,7 @@ import TradeOfferButton from '../components/TradeOfferButton'
 import { fetchListing } from '../data/listings'
 import { pickupMapFor } from '../data/pickupLocations'
 import { ONLINE_PICKUP } from '../data/sellOptions'
+import { isPastEvent } from '../utils/eventDate'
 import './ListingDetail.css'
 
 const STATUS_NOTES = {
@@ -229,6 +230,9 @@ function ListingView({ listing, isOwner }) {
   const [searchParams] = useSearchParams()
   const offerRequested = searchParams.get('offer') === '1'
   const statusNote = isOwner && STATUS_NOTES[listing.status]
+  // KAN-62: a ticket whose event date has passed is off Browse and takes no
+  // new messages (the database refuses new conversations about it too).
+  const pastEvent = listing.status !== 'sold' && isPastEvent(listing.event_date)
 
   return (
     <div className="detail__layout">
@@ -236,6 +240,13 @@ function ListingView({ listing, isOwner }) {
 
       <div className="detail__info">
         {statusNote && !listing.moderation_status && <p className="detail__status">{statusNote}</p>}
+        {pastEvent && (
+          <p className="detail__status">
+            {isOwner
+              ? 'This event has passed, so the ticket is hidden from Browse. You can delete it from your dashboard.'
+              : 'This event has passed.'}
+          </p>
+        )}
 
         {/* The seller's view of an admin take-down or removal. */}
         {isOwner && listing.moderation_status === 'in_review' && (
@@ -323,6 +334,16 @@ function ListingView({ listing, isOwner }) {
               <p className="detail__muted detail__note">
                 This is your listing. Change its status or delete it from your dashboard.
               </p>
+            </div>
+          ) : pastEvent ? (
+            <div className="detail__actions">
+              <p className="detail__muted detail__note">
+                The seller isn’t taking new messages about this ticket. If you were already talking,
+                your conversation is still in Messages.
+              </p>
+              <Link className="btn btn--secondary" to="/messages">
+                Go to messages
+              </Link>
             </div>
           ) : (
             <div className="detail__actions">

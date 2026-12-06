@@ -11,7 +11,7 @@ export async function fetchMyListings(userId) {
   const { data, error } = await supabase
     .from('listings')
     .select(
-      `id, title, price_cents, is_free, status, campus_area, created_at, sold_at, buyer_id,
+      `id, title, price_cents, is_free, status, campus_area, event_date, created_at, sold_at, buyer_id,
        moderation_status, moderation_reason,
        buyer:users!listings_buyer_id_fkey(display_name),
        reviews(reviewer_id),

@@ -4,6 +4,7 @@ import { Heart } from 'lucide-react'
 import { useAuth } from '@/auth/AuthContext'
 import { useSavedListings } from '@/hooks/useSavedListings'
 import { cn } from '@/lib/utils'
+import { isPastEvent } from '@/utils/eventDate'
 
 function formatPrice(cents) {
   if (cents === 0) return 'Free'
@@ -22,7 +23,10 @@ function ListingCard({ listing, className, showSave = true }) {
   const { session, user } = useAuth()
   const saved = useSavedListings()
   const sold = listing.status === 'sold'
-  const tradeOk = !sold && listing.payment_methods?.includes('Open to trade')
+  // Past-event tickets are only left on the Saved page (KAN-62).
+  const pastEvent = !sold && isPastEvent(listing.event_date)
+  const faded = sold || pastEvent
+  const tradeOk = !faded && listing.payment_methods?.includes('Open to trade')
   const canSave = showSave && Boolean(session) && listing.seller_id !== user?.id
   const isSaved = canSave && saved.isSaved(listing.id)
 
@@ -34,11 +38,11 @@ function ListingCard({ listing, className, showSave = true }) {
       <Link
         to={session ? `/listings/${listing.id}` : '/login'}
         state={session ? undefined : { from: `/listings/${listing.id}` }}
-        aria-label={sold ? `${listing.title} (sold)` : undefined}
+        aria-label={sold ? `${listing.title} (sold)` : pastEvent ? `${listing.title} (event passed)` : undefined}
         className={cn(
           'group flex min-w-0 flex-col gap-2 rounded-card border border-transparent bg-card p-2 text-foreground transition-colors',
           'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
-          sold ? 'opacity-60' : 'hover:border-border-strong',
+          faded ? 'opacity-60' : 'hover:border-border-strong',
         )}
       >
         <div className="relative aspect-[4/3] overflow-hidden rounded-control bg-muted">
@@ -49,7 +53,7 @@ function ListingCard({ listing, className, showSave = true }) {
               loading="lazy"
               className={cn(
                 'block size-full object-cover transition-transform duration-300',
-                sold ? 'grayscale' : 'group-hover:scale-[1.03]',
+                faded ? 'grayscale' : 'group-hover:scale-[1.03]',
               )}
             />
           ) : (
@@ -61,6 +65,11 @@ function ListingCard({ listing, className, showSave = true }) {
           {sold && (
             <span className="absolute top-2 left-2 rounded-full bg-success px-2 py-1 text-small text-white">
               Sold
+            </span>
+          )}
+          {pastEvent && (
+            <span className="absolute top-2 left-2 rounded-full bg-foreground px-2 py-1 text-small text-background">
+              Event passed
             </span>
           )}
           {tradeOk && (

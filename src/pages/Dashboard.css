@@ -227,6 +227,13 @@
   color: #fff;
 }
 
+/* A ticket whose event date has passed (KAN-62). */
+.dash-badge--past {
+  border: 1px solid var(--border-strong);
+  background: none;
+  color: var(--text-muted);
+}
+
 /* Status select and buttons. Full width under the photo on phones,
    a column on the right from 768px. */
 .dash-listing__controls {

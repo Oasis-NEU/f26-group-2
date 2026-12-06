@@ -20,6 +20,7 @@ import {
   DialogTitle,
 } from '../components/ui/dialog'
 import { deleteListing, fetchMyListings, updateListingStatus } from '../data/myListings'
+import { isPastEvent } from '../utils/eventDate'
 import './Dashboard.css'
 
 const STATUSES = [
@@ -159,6 +160,10 @@ function ListingRow({ listing, busy, onStatusChange, onDelete, onAddBuyer, onRat
             <span className={`dash-badge dash-badge--${listing.status}`}>
               {STATUS_LABELS[listing.status] ?? listing.status}
             </span>
+          )}
+          {/* KAN-62: hidden from Browse, but still yours to delete. */}
+          {isPastEvent(listing.event_date) && listing.status !== 'sold' && (
+            <span className="dash-badge dash-badge--past">Event passed</span>
           )}
           <span>{[dateLine, listing.campus_area].filter(Boolean).join(' · ')}</span>
         </p>
