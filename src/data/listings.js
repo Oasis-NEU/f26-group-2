@@ -49,7 +49,7 @@ function timeAgo(date) {
 
 // Shapes a database row like the objects in sampleListings.js so the
 // existing cards and filters work unchanged.
-function toCard(row) {
+export function toCard(row) {
   const payments = row.payment_methods.map((method) => PAYMENT_LABELS[method])
   if (row.open_to_trade && !payments.includes('Open to trade')) payments.push('Open to trade')
   const cover = [...row.listing_images].sort((a, b) => a.position - b.position)[0]
@@ -75,7 +75,7 @@ function toCard(row) {
   }
 }
 
-const CARD_COLUMNS =
+export const CARD_COLUMNS =
   'id, title, price_cents, is_free, category, condition, payment_methods, open_to_trade, campus_area, created_at, listing_images(url, position)'
 
 // One seller's active listings, newest first, shaped like feed cards. For

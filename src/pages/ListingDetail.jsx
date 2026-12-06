@@ -5,6 +5,7 @@ import { useAuth } from '../auth/AuthContext'
 import Nav from '../components/Nav'
 import ReportButton from '../components/ReportButton'
 import ReviewsSummary from '../components/ReviewsSummary'
+import SaveButton from '../components/SaveButton'
 import ShareButton from '../components/ShareButton'
 import TagChip from '../components/TagChip'
 import TradeOfferButton from '../components/TradeOfferButton'
@@ -238,7 +239,10 @@ function ListingView({ listing, isOwner }) {
         <section className="detail__card" aria-labelledby="listing-title">
           <div className="detail__price-row">
             <p className="detail__price">{listing.price_label}</p>
-            <ShareButton listing={listing} className="detail__share" />
+            <div className="detail__price-actions">
+              {!isOwner && <SaveButton listing={listing} className="detail__share" />}
+              <ShareButton listing={listing} className="detail__share" />
+            </div>
           </div>
           <h1 className="detail__title" id="listing-title">
             {listing.title}
