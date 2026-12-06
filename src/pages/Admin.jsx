@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { ShieldCheck } from 'lucide-react'
 import { toast } from 'sonner'
 
@@ -7,6 +7,7 @@ import { useAuth } from '../auth/AuthContext'
 import EmptyState from '../components/EmptyState'
 import Nav from '../components/Nav'
 import ReportContext from '../components/ReportContext'
+import AdminListings from './AdminListings'
 import { Button } from '../components/ui/button'
 import {
   ADMIN_CHANGED_EVENT,
@@ -133,6 +134,20 @@ function ReportCard({ report, myId, onChanged }) {
   const canRemove = report.target_type === 'listing' && report.target
   const noteId = `note-${report.id}`
 
+  // Removing a listing needs a reason (the seller sees it); suspending doesn't.
+  function confirmAction() {
+    if (confirm === 'remove') {
+      if (!note.trim()) {
+        toast.error('Add a reason in the note before removing. The seller sees it.')
+        document.getElementById(noteId)?.focus()
+        return
+      }
+      run(() => removeListing(report.target, note), 'Listing removed. The seller was told why.')
+    } else {
+      run(() => setUserStatus(account.id, 'suspended', note), `${account.display_name} suspended.`)
+    }
+  }
+
   async function run(action, success) {
     setBusy(true)
     try {
@@ -215,18 +230,14 @@ function ReportCard({ report, myId, onChanged }) {
             <div className="admin-confirm">
               <p>
                 {confirm === 'remove'
-                  ? `Remove “${report.target.title}”? It and its photos are deleted for good.`
+                  ? `Remove “${report.target.title}”? It’s hidden from everyone but the seller, who sees the reason you write in the note above (required). It’s kept in the removal log, so it can be restored.`
                   : `Suspend ${account.display_name}? They can’t post, message, or make offers, and their listings leave Browse.`}
               </p>
               <div className="admin-actions">
                 <Button
                   variant="destructive"
                   loading={busy}
-                  onClick={() =>
-                    confirm === 'remove'
-                      ? run(() => removeListing(report.target, note), 'Listing removed.')
-                      : run(() => setUserStatus(account.id, 'suspended', note), `${account.display_name} suspended.`)
-                  }
+                  onClick={confirmAction}
                 >
                   {confirm === 'remove' ? 'Yes, remove it' : 'Yes, suspend'}
                 </Button>
@@ -524,7 +535,12 @@ function AccountsTab({ myId, onChanged }) {
 // ── Page ────────────────────────────────────────────────────────────────────
 
 function AdminPage({ myId }) {
-  const [tab, setTab] = useState('reports')
+  // ?tab=listings (from a listing page's admin box) opens that tab.
+  const [searchParams] = useSearchParams()
+  const [tab, setTab] = useState(() => {
+    const wanted = searchParams.get('tab')
+    return ['reports', 'contact', 'listings', 'accounts'].includes(wanted) ? wanted : 'reports'
+  })
   const [counts, setCounts] = useState(null)
 
   const loadCounts = useCallback(() => {
@@ -546,6 +562,7 @@ function AdminPage({ myId }) {
   const tabs = [
     { value: 'reports', label: 'Reports', waiting: counts?.openReports ?? 0 },
     { value: 'contact', label: 'Contact messages', waiting: counts?.openMessages ?? 0 },
+    { value: 'listings', label: 'Listings', waiting: counts?.inReview ?? 0 },
     { value: 'accounts', label: 'Accounts', waiting: 0 },
   ]
 
@@ -553,7 +570,7 @@ function AdminPage({ myId }) {
     <>
       <header className="admin__header">
         <h1 className="admin__title">Admin</h1>
-        <p className="admin-muted">Review reports, answer contact messages, and manage accounts.</p>
+        <p className="admin-muted">Review reports and taken-down listings, answer contact messages, and manage accounts.</p>
       </header>
 
       <dl className="admin-stats">
@@ -564,6 +581,10 @@ function AdminPage({ myId }) {
         <div className="admin-stats__item">
           <dt>Messages waiting</dt>
           <dd>{counts?.openMessages ?? '–'}</dd>
+        </div>
+        <div className="admin-stats__item">
+          <dt>Listings in review</dt>
+          <dd>{counts?.inReview ?? '–'}</dd>
         </div>
         <div className="admin-stats__item">
           <dt>Suspended accounts</dt>
@@ -594,6 +615,8 @@ function AdminPage({ myId }) {
 
       {tab === 'accounts' ? (
         <AccountsTab myId={myId} onChanged={handleChanged} />
+      ) : tab === 'listings' ? (
+        <AdminListings onChanged={handleChanged} />
       ) : (
         // Keyed so switching between Reports and Contact starts fresh.
         <ReportsTab key={tab} kind={tab} myId={myId} onChanged={handleChanged} />

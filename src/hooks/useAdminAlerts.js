@@ -10,8 +10,8 @@ const CHECK_MS = 30000
 let lastKnown = 0
 
 /**
- * For admins: how many open reports and unanswered contact messages there
- * are, for the red dot on "Admin". Pass enabled=false for everyone else (no
+ * For admins: how many open reports, unanswered contact messages, and
+ * listings in review there are, for the red dot on "Admin". Pass enabled=false for everyone else (no
  * requests). Checks on load, every 30 seconds while the tab is visible, when
  * the tab comes back into focus, and right after an admin closes something.
  */
@@ -26,7 +26,7 @@ export function useAdminAlerts(enabled) {
       if (document.visibilityState === 'hidden') return
       try {
         const counts = await fetchAdminCounts()
-        lastKnown = counts.openReports + counts.openMessages
+        lastKnown = counts.openReports + counts.openMessages + counts.inReview
         if (!ignore) setWaiting(lastKnown)
       } catch (error) {
         console.error(error)

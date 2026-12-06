@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 
 import { useAuth } from '../auth/AuthContext'
 import Nav from '../components/Nav'
@@ -36,10 +36,10 @@ function formatDate(date) {
 
 // ── Form ────────────────────────────────────────────────────────────────────
 
-function ContactForm({ onSent }) {
+function ContactForm({ onSent, initialTopic = CONTACT_TOPICS[0], initialMessage = '' }) {
   const { user } = useAuth()
-  const [topic, setTopic] = useState(CONTACT_TOPICS[0])
-  const [message, setMessage] = useState('')
+  const [topic, setTopic] = useState(initialTopic)
+  const [message, setMessage] = useState(initialMessage)
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
 
@@ -159,7 +159,21 @@ function Submissions({ items }) {
 
 // ── Page ────────────────────────────────────────────────────────────────────
 
+// /contact?appeal=<listing id>&title=<title>: an appeal from a removed
+// listing (dashboard or listing page). Starts the form for it.
+function appealDraft(searchParams) {
+  const listingId = searchParams.get('appeal')
+  if (!listingId) return null
+  const title = searchParams.get('title') ?? 'my listing'
+  return {
+    topic: 'A listing or trade',
+    message: `Appeal for my removed listing “${title}” (${listingId}):\n\n`,
+  }
+}
+
 function SignedInContact({ userId }) {
+  const [searchParams] = useSearchParams()
+  const appeal = appealDraft(searchParams)
   const [items, setItems] = useState(null)
   const [sent, setSent] = useState(false)
   const [version, setVersion] = useState(0)
@@ -188,7 +202,14 @@ function SignedInContact({ userId }) {
             Thanks! Your message is in. We’ll reply below, usually within a couple of days.
           </p>
         )}
+        {appeal && (
+          <p className="contact-sent" role="status">
+            Explain why the listing should go back up. An admin will review it and reply here.
+          </p>
+        )}
         <ContactForm
+          initialTopic={appeal?.topic}
+          initialMessage={appeal?.message}
           onSent={() => {
             setSent(true)
             setVersion((n) => n + 1)

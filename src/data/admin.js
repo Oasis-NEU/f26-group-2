@@ -1,5 +1,4 @@
 import { supabase } from '../supabaseClient'
-import { removeListingPhotos } from './myListings'
 
 // The admin page's data. The database only lets admins read every report and
 // run these actions (reports_and_admin migration); this file just asks.
@@ -91,16 +90,18 @@ export async function fetchReports(show = 'open', kind = 'reports') {
 export async function fetchAdminCounts() {
   const openOf = (filter) =>
     filter(supabase.from('reports').select('id', { count: 'exact', head: true }).eq('status', 'open'))
-  const [openReports, openMessages, suspended] = await Promise.all([
+  const [openReports, openMessages, suspended, inReview] = await Promise.all([
     openOf((request) => request.neq('target_type', 'support')),
     openOf((request) => request.eq('target_type', 'support')),
     supabase.from('users').select('id', { count: 'exact', head: true }).eq('status', 'suspended'),
+    supabase.from('listings').select('id', { count: 'exact', head: true }).eq('moderation_status', 'in_review'),
   ])
-  for (const result of [openReports, openMessages, suspended]) if (result.error) throw result.error
+  for (const result of [openReports, openMessages, suspended, inReview]) if (result.error) throw result.error
   return {
     openReports: openReports.count ?? 0,
     openMessages: openMessages.count ?? 0,
     suspended: suspended.count ?? 0,
+    inReview: inReview.count ?? 0,
   }
 }
 
@@ -129,15 +130,74 @@ export async function setUserStatus(userId, status, note = '') {
   return data
 }
 
-// Remove a listing: its photos from Storage, then the listing (closing its
-// open reports). Returns how many reports were closed.
-export async function removeListing(listing, note = '') {
-  await removeListingPhotos(listing.image_urls ?? [])
+// ── Listing take-downs (listing_takedowns migration) ─────────────────────────
+// Nothing is deleted: a taken-down listing is hidden and "in review"; a
+// removed one stays hidden with its reason, and can be restored. Each step is
+// logged and the seller gets a notification.
+
+// Hide a listing while an admin reviews it. The note is optional (the seller sees it).
+export async function takeDownListing(listingId, note = '') {
+  const { error } = await supabase.rpc('admin_take_down_listing', {
+    p_listing: listingId,
+    p_reason: note.trim() || null,
+  })
+  if (error) throw readableError(error, 'Couldn’t take the listing down.')
+}
+
+// Remove a listing. A reason is required; the seller sees it. Also closes
+// the listing's open reports. Returns how many reports were closed.
+export async function removeListing(listing, reason) {
+  if (!reason?.trim()) throw new Error('Add a reason before removing the listing. The seller will see it.')
   const { data, error } = await supabase.rpc('admin_remove_listing', {
     p_listing: listing.id,
-    p_note: note.trim() || null,
+    p_note: reason.trim(),
   })
   if (error) throw readableError(error, 'Couldn’t remove the listing.')
+  return data
+}
+
+// Put a taken-down or removed listing back up. The note is optional.
+export async function restoreListing(listingId, note = '') {
+  const { error } = await supabase.rpc('admin_restore_listing', {
+    p_listing: listingId,
+    p_note: note.trim() || null,
+  })
+  if (error) throw readableError(error, 'Couldn’t restore the listing.')
+}
+
+// Listings waiting for a decision (taken down, in review), oldest first.
+export async function fetchListingsInReview() {
+  const { data, error } = await supabase
+    .from('listings')
+    .select(
+      `id, title, description, price_cents, is_free, category, condition, status, campus_area, created_at,
+       moderation_status, moderation_reason, moderated_at,
+       listing_images(url, position), listing_tags(tags(name)),
+       seller:users!listings_seller_id_fkey(id, display_name, avatar_url, status),
+       moderator:users!listings_moderated_by_fkey(display_name)`,
+    )
+    .eq('moderation_status', 'in_review')
+    .order('moderated_at', { ascending: true })
+  if (error) throw readableError(error, 'Couldn’t load listings in review.')
+  return data
+}
+
+// The moderation log, newest first: every take-down, removal, and restore,
+// with the listing's current state (so removed ones can be restored).
+export async function fetchModerationLog(action = 'all') {
+  let request = supabase
+    .from('listing_moderation_log')
+    .select(
+      `id, listing_id, listing_title, action, reason, created_at,
+       admin:users!listing_moderation_log_admin_id_fkey(display_name),
+       seller:users!listing_moderation_log_seller_id_fkey(id, display_name),
+       listing:listings(id, moderation_status)`,
+    )
+    .order('created_at', { ascending: false })
+    .limit(200)
+  if (action !== 'all') request = request.eq('action', action)
+  const { data, error } = await request
+  if (error) throw readableError(error, 'Couldn’t load the log.')
   return data
 }
 

@@ -87,6 +87,8 @@ export async function fetchSellerListings(sellerId) {
     .select(CARD_COLUMNS)
     .eq('seller_id', sellerId)
     .eq('status', 'active')
+    // Taken down or removed by an admin: hidden (only the seller can still read them).
+    .is('moderation_status', null)
     .order('created_at', { ascending: false })
   if (error) throw error
   return data.map(toCard)
@@ -101,11 +103,15 @@ export async function fetchListings({ member = false } = {}) {
   const extra = member
     ? ', listing_tags(tags(name)), seller_id, seller:users!listings_seller_id_fkey(display_name, avatar_url)'
     : ', listing_tags(tags(name))'
-  const { data, error } = await supabase
+  let request = supabase
     .from('listings')
     .select(CARD_COLUMNS + extra)
     .eq('status', 'active')
     .order('created_at', { ascending: false })
+  // Members can read their own taken-down listings, so leave those out of the
+  // feed. (Visitors never get them, and can't read this column.)
+  if (member) request = request.is('moderation_status', null)
+  const { data, error } = await request
 
   if (error) throw error
   return data.map(toCard)
@@ -139,6 +145,10 @@ function toDetail(row) {
     id: row.id,
     seller_id: row.seller_id,
     status: row.status,
+    // null, 'in_review' (taken down by an admin), or 'removed'. Only the seller
+    // and admins can open such a listing.
+    moderation_status: row.moderation_status ?? null,
+    moderation_reason: row.moderation_reason ?? null,
     title: row.title,
     description: row.description,
     price_label: formatPrice(row),
@@ -186,6 +196,7 @@ export async function fetchListing(id) {
     .select(
       `id, seller_id, status, title, description, price_cents, is_free, category, condition,
        payment_methods, open_to_trade, course_code, size, event_date, campus_area, created_at,
+       moderation_status, moderation_reason,
        listing_images(url, position, alt_text),
        listing_tags(tags(name)),
        seller:users!listings_seller_id_fkey(display_name, avatar_url, affiliation, grad_year, created_at)`,

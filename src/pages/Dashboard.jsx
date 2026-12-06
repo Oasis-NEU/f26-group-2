@@ -4,6 +4,7 @@ import { PackageOpen } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { useAuth } from '../auth/AuthContext'
+import DashboardNotices from '../components/DashboardNotices'
 import EmptyState from '../components/EmptyState'
 import MarkSoldDialog from '../components/MarkSoldDialog'
 import Nav from '../components/Nav'
@@ -107,8 +108,34 @@ function SaleLine({ listing, onAddBuyer, onRate }) {
   )
 }
 
+// Taken down or removed by an admin: what happened, and what the seller can do.
+function ModerationLine({ listing }) {
+  if (listing.moderation_status === 'in_review') {
+    return (
+      <p className="dash-listing__moderation">
+        Taken down by an admin and hidden from Browse while it’s reviewed.
+        {listing.moderation_reason && ` Note: ${listing.moderation_reason}`}
+      </p>
+    )
+  }
+  if (listing.moderation_status === 'removed') {
+    return (
+      <p className="dash-listing__moderation">
+        Removed by an admin. Reason: {listing.moderation_reason}{' '}
+        <Link to={`/contact?appeal=${listing.id}&title=${encodeURIComponent(listing.title)}`}>Appeal</Link>
+      </p>
+    )
+  }
+  return null
+}
+
+const MODERATION_LABELS = { in_review: 'In review', removed: 'Removed' }
+
 function ListingRow({ listing, busy, onStatusChange, onDelete, onAddBuyer, onRate }) {
   const statusId = `status-${listing.id}`
+  // While an admin has it taken down, the seller can't change its status or
+  // delete it (the database refuses too).
+  const moderated = Boolean(listing.moderation_status)
   const dateLine =
     listing.status === 'sold' && listing.sold_at
       ? `Sold ${formatDate(listing.sold_at)}`
@@ -126,11 +153,16 @@ function ListingRow({ listing, busy, onStatusChange, onDelete, onAddBuyer, onRat
         </Link>
         <p className="dash-listing__price">{formatPrice(listing)}</p>
         <p className="dash-listing__meta">
-          <span className={`dash-badge dash-badge--${listing.status}`}>
-            {STATUS_LABELS[listing.status] ?? listing.status}
-          </span>
+          {moderated ? (
+            <span className="dash-badge dash-badge--moderated">{MODERATION_LABELS[listing.moderation_status]}</span>
+          ) : (
+            <span className={`dash-badge dash-badge--${listing.status}`}>
+              {STATUS_LABELS[listing.status] ?? listing.status}
+            </span>
+          )}
           <span>{[dateLine, listing.campus_area].filter(Boolean).join(' · ')}</span>
         </p>
+        <ModerationLine listing={listing} />
         <SaleLine listing={listing} onAddBuyer={onAddBuyer} onRate={onRate} />
       </div>
 
@@ -143,7 +175,8 @@ function ListingRow({ listing, busy, onStatusChange, onDelete, onAddBuyer, onRat
             id={statusId}
             className="text-input dash-listing__select"
             value={listing.status}
-            disabled={busy}
+            disabled={busy || moderated}
+            title={moderated ? 'An admin has this listing taken down' : undefined}
             onChange={(event) => onStatusChange(listing, event.target.value)}
           >
             {STATUSES.map((status) => (
@@ -162,15 +195,17 @@ function ListingRow({ listing, busy, onStatusChange, onDelete, onAddBuyer, onRat
           >
             Edit
           </Link>
-          <button
-            className="btn btn--secondary dash-listing__delete"
-            type="button"
-            disabled={busy}
-            aria-label={`Delete ${listing.title}`}
-            onClick={() => onDelete(listing)}
-          >
-            Delete
-          </button>
+          {!moderated && (
+            <button
+              className="btn btn--secondary dash-listing__delete"
+              type="button"
+              disabled={busy}
+              aria-label={`Delete ${listing.title}`}
+              onClick={() => onDelete(listing)}
+            >
+              Delete
+            </button>
+          )}
         </div>
       </div>
     </li>
@@ -297,9 +332,15 @@ function Dashboard() {
     toast.success(`Thanks! Your rating of ${listing.buyer_name ?? 'the buyer'} is saved.`)
   }
 
-  const countFor = (value) =>
-    value === 'all' ? listings.length : listings.filter((listing) => listing.status === value).length
-  const shown = listings?.filter((listing) => filter === 'all' || listing.status === filter) ?? []
+  // "Taken down" shows up as a filter only when an admin has taken something down.
+  const matchesFilter = (listing, value) =>
+    value === 'all' || (value === 'moderated' ? Boolean(listing.moderation_status) : listing.status === value)
+  const countFor = (value) => listings.filter((listing) => matchesFilter(listing, value)).length
+  const shown = listings?.filter((listing) => matchesFilter(listing, filter)) ?? []
+  const filterOptions =
+    listings && listings.some((listing) => listing.moderation_status)
+      ? [...FILTERS, { value: 'moderated', label: 'Taken down' }]
+      : FILTERS
 
   let content
   if (loadError) {
@@ -338,7 +379,7 @@ function Dashboard() {
             Your listings
           </h2>
           <div className="dash__filters" role="group" aria-label="Show listings">
-            {FILTERS.map((option) => (
+            {filterOptions.map((option) => (
               <button
                 key={option.value}
                 type="button"
@@ -367,7 +408,7 @@ function Dashboard() {
               ))}
             </ul>
           ) : (
-            <p className="dash__empty">No {currentFilter.label.toLowerCase()} listings.</p>
+            <p className="dash__empty">No {(currentFilter?.label ?? 'taken-down').toLowerCase()} listings.</p>
           )}
         </section>
       </>
@@ -385,6 +426,8 @@ function Dashboard() {
             Sell an item
           </Link>
         </header>
+
+        <DashboardNotices />
 
         {content}
       </main>

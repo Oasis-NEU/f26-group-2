@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 
 import { useAuth } from '../auth/AuthContext'
+import AdminListingTools from '../components/AdminListingTools'
 import Nav from '../components/Nav'
 import ReportButton from '../components/ReportButton'
 import ReviewsSummary from '../components/ReviewsSummary'
@@ -233,7 +234,24 @@ function ListingView({ listing, isOwner }) {
       <Gallery key={listing.id} images={listing.images} category={listing.category} />
 
       <div className="detail__info">
-        {statusNote && <p className="detail__status">{statusNote}</p>}
+        {statusNote && !listing.moderation_status && <p className="detail__status">{statusNote}</p>}
+
+        {/* The seller's view of an admin take-down or removal. */}
+        {isOwner && listing.moderation_status === 'in_review' && (
+          <p className="detail__status detail__status--moderated" role="status">
+            <strong>Taken down for review.</strong> An admin is checking this listing, so it’s hidden from
+            Browse. You’ll get a notice on your dashboard when it’s back up or if it’s removed.
+            {listing.moderation_reason && ` Note from the admin: ${listing.moderation_reason}`}
+          </p>
+        )}
+        {isOwner && listing.moderation_status === 'removed' && (
+          <p className="detail__status detail__status--moderated" role="status">
+            <strong>Removed by an admin.</strong> Reason: {listing.moderation_reason} It’s only visible to you.{' '}
+            <Link to={`/contact?appeal=${listing.id}&title=${encodeURIComponent(listing.title)}`}>
+              Appeal this decision
+            </Link>
+          </p>
+        )}
 
         <section className="detail__card" aria-labelledby="listing-title">
           <div className="detail__price-row">
@@ -334,6 +352,9 @@ function ListingView({ listing, isOwner }) {
 
         {/* Kept small and away from the buying actions on purpose. */}
         {!isOwner && <ReportButton targetType="listing" targetId={listing.id} className="detail__report-button" />}
+
+        {/* Only renders for admins. */}
+        <AdminListingTools listing={listing} />
       </div>
     </div>
   )

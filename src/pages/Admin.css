@@ -482,3 +482,24 @@
   flex-shrink: 0;
   white-space: nowrap;
 }
+
+.admin-stats {
+  @media (min-width: 768px) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Removal log */
+.admin-log__title {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.admin-log__action--removed {
+  background: rgba(255, 107, 107, 0.16);
+  color: var(--danger-text);
+}
+
+.admin-log__action--restored {
+  background: rgba(30, 122, 79, 0.2);
+}

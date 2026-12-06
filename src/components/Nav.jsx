@@ -4,6 +4,7 @@ import { MessageCircle } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import { useAdminAlerts } from '../hooks/useAdminAlerts'
 import { useMyAccount } from '../hooks/useMyAccount'
+import { useUnreadNotifications } from '../hooks/useUnreadNotifications'
 import { useUnreadMessages } from '../hooks/useUnreadMessages'
 import { getUserInitials } from '../utils/initials'
 import LogoMark from './LogoMark'
@@ -30,6 +31,8 @@ function Nav({ variant = 'public' }) {
   const isAdmin = variant === 'app' && account?.role === 'admin'
   // Open reports + unanswered contact messages, for the dot on "Admin".
   const adminWaiting = useAdminAlerts(isAdmin)
+  // Notices like "your listing was taken down", for the dot on "Dashboard".
+  const unreadNotices = useUnreadNotifications(variant === 'app' ? user?.id : null)
 
   if (variant === 'app') {
     return (
@@ -50,8 +53,14 @@ function Nav({ variant = 'public' }) {
               )}
             </Link>
           )}
-          <Link className="nav__link nav__link--hide-mobile" to="/dashboard">
+          <Link className="nav__link nav__link--hide-mobile nav__messages" to="/dashboard">
             Dashboard
+            {unreadNotices > 0 && (
+              <>
+                <span className="nav__dot" aria-hidden="true" />
+                <span className="visually-hidden">, {unreadNotices} new {unreadNotices === 1 ? 'notice' : 'notices'}</span>
+              </>
+            )}
           </Link>
           <Link className="nav__link nav__link--hide-mobile nav__messages" to="/messages">
             Messages

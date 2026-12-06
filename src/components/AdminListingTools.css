@@ -1,0 +1,79 @@
+/* Admin-only "Remove listing" box on listing pages. */
+
+.admin-tools {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 16px;
+  border: 1px dashed var(--danger-text);
+  border-radius: var(--radius-card);
+  background: var(--bg-alt);
+
+  .btn,
+  [data-slot='button'] {
+    min-height: 44px;
+  }
+}
+
+.admin-tools__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+
+  svg {
+    width: 18px;
+    height: 18px;
+    color: var(--danger-text);
+  }
+}
+
+.admin-tools__text {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.admin-tools__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.admin-tools__label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.admin-tools__optional {
+  color: var(--text-subtle);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.admin-tools__textarea.text-input {
+  height: auto;
+  min-height: 64px;
+  padding: 10px 12px;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.45;
+  resize: vertical;
+
+  &:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 1px;
+  }
+}
+
+.admin-tools__error {
+  margin: 0;
+  color: var(--danger-text);
+  font-size: 13px;
+  font-weight: 500;
+}

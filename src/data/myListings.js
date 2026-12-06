@@ -12,6 +12,7 @@ export async function fetchMyListings(userId) {
     .from('listings')
     .select(
       `id, title, price_cents, is_free, status, campus_area, created_at, sold_at, buyer_id,
+       moderation_status, moderation_reason,
        buyer:users!listings_buyer_id_fkey(display_name),
        reviews(reviewer_id),
        listing_images(url, position)`,

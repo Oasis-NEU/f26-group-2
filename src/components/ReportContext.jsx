@@ -27,7 +27,7 @@ function Avatar({ person, size = 'small' }) {
 
 // ── Listing ─────────────────────────────────────────────────────────────────
 
-function ListingEvidence({ listing }) {
+export function ListingEvidence({ listing }) {
   if (!listing) return <p className="rc-muted">This listing has been deleted, so there’s nothing to show.</p>
   const images = sortedImages(listing)
   const tags = (listing.listing_tags ?? []).map((link) => link.tags?.name).filter(Boolean)

@@ -368,3 +368,23 @@
     border-radius: 4px;
   }
 }
+
+/* Taken down / removed by an admin. */
+.dash-badge--moderated {
+  background: rgba(255, 107, 107, 0.16);
+  color: var(--danger-text);
+}
+
+.dash-listing__moderation {
+  margin-top: 2px;
+  color: var(--danger-text);
+  font-size: 13px;
+  line-height: 1.45;
+
+  a {
+    color: var(--text);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}

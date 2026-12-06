@@ -473,3 +473,16 @@
 .detail__report-button {
   align-self: flex-start;
 }
+
+/* Taken down or removed by an admin (seller's view). */
+.detail__status--moderated {
+  border-color: var(--danger-text);
+  line-height: 1.5;
+
+  a {
+    color: var(--text);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
