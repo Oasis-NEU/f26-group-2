@@ -2,11 +2,11 @@ import { Link } from 'react-router'
 import { Heart, MessageCircle } from 'lucide-react'
 
 import { useAuth } from '../auth/AuthContext'
+import AccountMenu from './AccountMenu'
 import { useAdminAlerts } from '../hooks/useAdminAlerts'
 import { useMyAccount } from '../hooks/useMyAccount'
 import { useUnreadNotifications } from '../hooks/useUnreadNotifications'
 import { useUnreadMessages } from '../hooks/useUnreadMessages'
-import { getUserInitials } from '../utils/initials'
 import LogoMark from './LogoMark'
 import SearchBar from './SearchBar'
 import './Nav.css'
@@ -24,7 +24,6 @@ function Logo() {
 // signed-in nav with search, messages and the user's avatar.
 function Nav({ variant = 'public' }) {
   const { user } = useAuth()
-  const avatarUrl = user?.user_metadata?.avatar_url
   // Only the signed-in nav has a Messages link to put the dot on.
   const hasUnread = useUnreadMessages(variant === 'app' ? user?.id : null)
   const account = useMyAccount()
@@ -89,10 +88,8 @@ function Nav({ variant = 'public' }) {
           <Link className="btn btn--primary" to="/sell">
             Sell
           </Link>
-          {/* Log out lives on the profile page. */}
-          <Link className="nav__avatar" to="/profile" aria-label="Your profile">
-            {avatarUrl ? <img src={avatarUrl} alt="" /> : getUserInitials(user)}
-          </Link>
+          {/* Avatar opens a menu: Edit profile, Log out. */}
+          <AccountMenu />
         </div>
       </header>
     )

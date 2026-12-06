@@ -201,6 +201,29 @@ export async function fetchModerationLog(action = 'all') {
   return data
 }
 
+// Delete one log entry. The database keeps entries for listings that are
+// still removed or in review (it returns no row for those).
+export async function deleteLogEntry(entryId) {
+  const { data, error } = await supabase.from('listing_moderation_log').delete().eq('id', entryId).select('id')
+  if (error) throw readableError(error, 'Couldn’t delete the entry.')
+  if (!data.length) {
+    throw new Error('This entry is for a listing that’s still removed or in review, so it’s kept. Restore or delete the listing first.')
+  }
+}
+
+// Delete every log entry older than `days` days. Entries for listings still
+// removed or in review are skipped. Returns how many were deleted.
+export async function deleteLogEntriesOlderThan(days) {
+  const cutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString()
+  const { data, error } = await supabase
+    .from('listing_moderation_log')
+    .delete()
+    .lt('created_at', cutoff)
+    .select('id')
+  if (error) throw readableError(error, 'Couldn’t clear the log.')
+  return data.length
+}
+
 // Accounts by name, or the suspended ones when there's no search.
 export async function searchUsers(query) {
   let request = supabase

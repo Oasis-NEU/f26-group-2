@@ -6,7 +6,14 @@ import { toast } from 'sonner'
 import EmptyState from '../components/EmptyState'
 import { ListingEvidence } from '../components/ReportContext'
 import { Button } from '../components/ui/button'
-import { fetchListingsInReview, fetchModerationLog, removeListing, restoreListing } from '../data/admin'
+import {
+  deleteLogEntriesOlderThan,
+  deleteLogEntry,
+  fetchListingsInReview,
+  fetchModerationLog,
+  removeListing,
+  restoreListing,
+} from '../data/admin'
 
 const VIEWS = [
   { value: 'review', label: 'In review' },
@@ -137,13 +144,30 @@ function ReviewCard({ listing, onDone }) {
 
 // ── One log entry ───────────────────────────────────────────────────────────
 
-function LogEntry({ entry, onRestored }) {
+function LogEntry({ entry, onRestored, onDeleted }) {
   const [confirming, setConfirming] = useState(false)
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   const current = entry.listing?.moderation_status ?? null
   // Restore from the latest removal of a listing that's still removed.
   const canRestore = entry.action === 'removed' && current === 'removed'
+  // Open cases (still removed or in review) stay in the log; the database
+  // refuses to delete them too.
+  const canDelete = current === null
+
+  async function remove() {
+    setBusy(true)
+    try {
+      await deleteLogEntry(entry.id)
+      toast.success('Log entry deleted.')
+      onDeleted()
+    } catch (err) {
+      console.error(err.cause ?? err)
+      toast.error(err.message)
+      setBusy(false)
+    }
+  }
   const noteId = `restore-${entry.id}`
 
   async function restore() {
@@ -228,7 +252,91 @@ function LogEntry({ entry, onRestored }) {
       {entry.action === 'removed' && current === null && entry.listing && (
         <p className="admin-muted">Restored since.</p>
       )}
+
+      {canDelete &&
+        !confirming &&
+        (confirmingDelete ? (
+          <div className="admin-confirm">
+            <p>Delete this log entry? It’s gone for good. The listing itself isn’t changed.</p>
+            <div className="admin-actions">
+              <Button variant="destructive" loading={busy} onClick={remove}>
+                Yes, delete entry
+              </Button>
+              <Button variant="secondary" disabled={busy} onClick={() => setConfirmingDelete(false)}>
+                Cancel
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <button className="admin-log__delete" type="button" onClick={() => setConfirmingDelete(true)}>
+            Delete entry
+          </button>
+        ))}
+      {!canDelete && (
+        <p className="admin-muted">
+          Kept while the listing is {current === 'in_review' ? 'in review' : 'removed'}.
+        </p>
+      )}
     </li>
+  )
+}
+
+// ── Clear old entries ───────────────────────────────────────────────────────
+
+const AGE_OPTIONS = [30, 90]
+
+// Bulk clean-up: delete entries older than 30 or 90 days, after a confirm.
+function ClearOldEntries({ onCleared }) {
+  const [days, setDays] = useState(null) // null, or the age being confirmed
+  const [busy, setBusy] = useState(false)
+
+  async function clear() {
+    setBusy(true)
+    try {
+      const deleted = await deleteLogEntriesOlderThan(days)
+      toast.success(
+        deleted
+          ? `Deleted ${deleted} ${deleted === 1 ? 'entry' : 'entries'} older than ${days} days.`
+          : `No entries older than ${days} days to delete.`,
+      )
+      setDays(null)
+      onCleared()
+    } catch (err) {
+      console.error(err.cause ?? err)
+      toast.error(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (days) {
+    return (
+      <div className="admin-confirm">
+        <p>
+          Delete every log entry older than {days} days? Entries for listings that are still removed or in
+          review are kept. This can’t be undone.
+        </p>
+        <div className="admin-actions">
+          <Button variant="destructive" loading={busy} onClick={clear}>
+            Yes, delete them
+          </Button>
+          <Button variant="secondary" disabled={busy} onClick={() => setDays(null)}>
+            Cancel
+          </Button>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="admin-log__clear">
+      <span className="admin-muted">Clean up:</span>
+      {AGE_OPTIONS.map((age) => (
+        <button key={age} className="admin-log__delete" type="button" onClick={() => setDays(age)}>
+          Delete entries older than {age} days
+        </button>
+      ))}
+    </div>
   )
 }
 
@@ -280,7 +388,9 @@ function AdminListings({ onChanged }) {
       <ul className="admin-list">
         {view === 'review'
           ? rows.map((listing) => <ReviewCard key={listing.id} listing={listing} onDone={handleChanged} />)
-          : rows.map((entry) => <LogEntry key={entry.id} entry={entry} onRestored={handleChanged} />)}
+          : rows.map((entry) => (
+              <LogEntry key={entry.id} entry={entry} onRestored={handleChanged} onDeleted={() => setVersion((n) => n + 1)} />
+            ))}
       </ul>
     )
   }
@@ -307,6 +417,7 @@ function AdminListings({ onChanged }) {
           </button>
         ))}
       </div>
+      {view === 'log' && <ClearOldEntries onCleared={() => setVersion((n) => n + 1)} />}
       {view === 'log' && (
         <div className="admin-filters" role="group" aria-label="Filter the log">
           {LOG_FILTERS.map((option) => (
