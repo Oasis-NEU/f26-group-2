@@ -1,5 +1,4 @@
 import { supabase } from '../supabaseClient'
-import { bostonToday } from '../utils/eventDate'
 
 // Database enum values → the labels the feed filters and cards use.
 const CATEGORY_LABELS = {
@@ -67,8 +66,6 @@ export function toCard(row) {
     created_at: row.created_at,
     posted_ago: timeAgo(row.created_at),
     image_url: cover?.url,
-    // Tickets only; past events are left out of the feed (KAN-62).
-    event_date: row.event_date ?? null,
     // For search and filters (see data/search.js). Seller fields are only
     // loaded for members.
     tags: (row.listing_tags ?? []).map((link) => link.tags?.name).filter(Boolean),
@@ -79,19 +76,13 @@ export function toCard(row) {
 }
 
 export const CARD_COLUMNS =
-  'id, title, price_cents, is_free, category, condition, payment_methods, open_to_trade, campus_area, event_date, created_at, listing_images(url, position)'
-
-// Leaves out tickets whose event was before today in Boston (KAN-62).
-// Non-tickets have no event date.
-function upcomingOnly(request) {
-  return request.or(`event_date.is.null,event_date.gte.${bostonToday()}`)
-}
+  'id, title, price_cents, is_free, category, condition, payment_methods, open_to_trade, campus_area, created_at, listing_images(url, position)'
 
 // One seller's active listings, newest first, shaped like feed cards. For
 // their public profile page.
 export async function fetchSellerListings(sellerId) {
   if (!UUID_PATTERN.test(sellerId)) return []
-  const request = supabase
+  const { data, error } = await supabase
     .from('listings')
     .select(CARD_COLUMNS)
     .eq('seller_id', sellerId)
@@ -99,7 +90,6 @@ export async function fetchSellerListings(sellerId) {
     // Taken down or removed by an admin: hidden (only the seller can still read them).
     .is('moderation_status', null)
     .order('created_at', { ascending: false })
-  const { data, error } = await upcomingOnly(request)
   if (error) throw error
   return data.map(toCard)
 }
@@ -113,13 +103,11 @@ export async function fetchListings({ member = false } = {}) {
   const extra = member
     ? ', listing_tags(tags(name)), seller_id, seller:users!listings_seller_id_fkey(display_name, avatar_url)'
     : ', listing_tags(tags(name))'
-  let request = upcomingOnly(
-    supabase
-      .from('listings')
-      .select(CARD_COLUMNS + extra)
-      .eq('status', 'active')
-      .order('created_at', { ascending: false }),
-  )
+  let request = supabase
+    .from('listings')
+    .select(CARD_COLUMNS + extra)
+    .eq('status', 'active')
+    .order('created_at', { ascending: false })
   // Members can read their own taken-down listings, so leave those out of the
   // feed. (Visitors never get them, and can't read this column.)
   if (member) request = request.is('moderation_status', null)
