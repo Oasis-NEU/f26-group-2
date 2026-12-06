@@ -312,7 +312,7 @@ function Chat({ conversationId, listingId }) {
               )}
             </div>
           )}
-          <ListingCard listing={conversation.listing} />
+          <ListingCard listing={conversation.listing} showSave={false} />
           {!isNew && <TradeRatingPrompt conversation={conversation} />}
         </header>
 

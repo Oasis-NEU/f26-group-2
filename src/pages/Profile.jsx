@@ -307,6 +307,26 @@ function ListingsLink() {
   )
 }
 
+function SavedLink() {
+  return (
+    <section className="sell__card" aria-labelledby="profile-saved-heading">
+      <div className="profile__section-head">
+        <div>
+          <h2 className="sell__section-title" id="profile-saved-heading">
+            Saved listings
+          </h2>
+          <p className="field__hint profile__section-hint">
+            Listings you’ve saved with the heart, so you can come back to them.
+          </p>
+        </div>
+        <Link className="btn btn--secondary" to="/saved">
+          View saved
+        </Link>
+      </div>
+    </section>
+  )
+}
+
 // ── Password ────────────────────────────────────────────────────────────────
 
 function PasswordForm() {
@@ -519,6 +539,7 @@ function Profile() {
               <ProfileForm userId={user.id} profile={profile} onSaved={setProfile} />
               <YourRatings userId={user.id} />
               <ListingsLink />
+              <SavedLink />
               <PasswordForm />
               <DeleteAccount userId={user.id} avatarUrl={profile.avatar_url} />
             </>

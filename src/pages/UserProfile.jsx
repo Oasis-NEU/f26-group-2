@@ -149,7 +149,7 @@ function ProfileView({ id }) {
           {listings.length ? (
             <div className="listing-grid">
               {listings.map((listing) => (
-                <ListingCard key={listing.id} listing={listing} />
+                <ListingCard key={listing.id} listing={listing} showSave={!isMe} />
               ))}
             </div>
           ) : (

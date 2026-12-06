@@ -410,12 +410,23 @@
   font-weight: 700;
 }
 
-/* Price with the Share button on the right. */
+/* Price with the Save and Share buttons on the right. */
 .detail__price-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+
+.detail__price-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* Filled red heart once saved (KAN-58). */
+.save-button--saved svg {
+  color: var(--accent);
 }
 
 .detail__share {

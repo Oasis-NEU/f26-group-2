@@ -51,6 +51,7 @@ Built by Oasis group 2 (Fall 2026). Student project, not an official Northeaster
 - Combinable filters (category, price, condition, payment, pickup spot), tag filters and sorting.
 - Logged-out visitors can browse cards; full details need an account.
 - Listing pages with a photo gallery, details, a shareable link, and a map of the pickup spot.
+- Save listings with the heart on a card or listing page, and find them later on the Saved page.
 - First-time visitors see a 16-second intro flyover on the landing page (skippable).
 
 **Messaging and trades**
